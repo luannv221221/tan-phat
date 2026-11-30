@@ -503,6 +503,7 @@ class Quotations extends Controller {
             'warehouse_id' => (int) $wh['id'],
             'partner_id'   => $item['customer_id'] !== null ? (int) $item['customer_id'] : null,
             'partner_name' => !empty($item['customer_name']) ? $item['customer_name'] : null,
+            'dt_loai'      => 'partner',
             'quotation_id' => (int) $id,
             'issue_date'   => date('Y-m-d'),
             'reason'       => 'Xuất kho theo đơn bán ' . $item['quote_no'],

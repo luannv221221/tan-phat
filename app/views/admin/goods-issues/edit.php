@@ -71,7 +71,7 @@ $sel = function($field, $default = '') use ($old, $item){
     <div class="card"><div class="card-body">
         <dl class="row mb-0">
             <dt class="col-sm-3">Ngày</dt><dd class="col-sm-9">{{$item['issue_date']}}</dd>
-            <dt class="col-sm-3">Đối tượng</dt><dd class="col-sm-9">{{!empty($item['partner_name'])?$item['partner_name']:'—'}}</dd>
+            <dt class="col-sm-3">Đối tượng</dt><dd class="col-sm-9"><?php echo e(!empty($item['partner_name']) ? $item['partner_name'] : '—'); ?><?php $nhanDt = nhan_doi_tuong_phieu_kho(isset($item['dt_loai']) ? $item['dt_loai'] : ''); ?><?php if ($nhanDt !== ''): ?> <span class="text-muted small">(<?php echo e($nhanDt); ?>)</span><?php endif; ?></dd>
             <dt class="col-sm-3">Diễn giải</dt><dd class="col-sm-9">{{!empty($item['reason'])?$item['reason']:'—'}}</dd>
             <dt class="col-sm-3">Tổng giá vốn</dt><dd class="col-sm-9 font-weight-bold">{{number_format((float)$item['total_amount'],0,',','.')}} ₫</dd>
         </dl>
@@ -132,17 +132,19 @@ $sel = function($field, $default = '') use ($old, $item){
                     {!! !empty($errors['warehouse_id'])?'<small class="text-danger">'.e($errors['warehouse_id']).'</small>':false !!}
                 </div>
             </div>
+            <?php
+            /* Đối tượng chọn giống phiếu thu / chi (khách 30/11/2026). Phiếu cũ
+               chưa có dt_loai -> coi là Khách hàng / NCC. */
+            $dtDang = isset($old['dt_loai']) ? $old['dt_loai'] : (!empty($item['dt_loai']) ? $item['dt_loai'] : 'partner');
+            echo o_doi_tuong_phieu_kho([
+                'dt_loai'    => $dtDang,
+                'partner_id' => $sel('partner_id'),
+                'user_id'    => $sel('user_id'),
+                'dt_ten'     => isset($old['dt_ten']) ? $old['dt_ten'] : ($dtDang === 'khac' && isset($item['partner_name']) ? $item['partner_name'] : ''),
+            ], (array) $partners, (array) $dsNhanVien, !empty($errors['doi_tuong']) ? $errors['doi_tuong'] : '');
+            ?>
             <div class="form-row">
-                <div class="form-group col-md-4">
-                    <label>Đối tượng</label>
-                    <select name="partner_id" class="form-control js-search" data-placeholder="Gõ tên hoặc mã để tìm...">
-                        <option value="">— Chọn / vãng lai —</option>
-                        @foreach ($partners as $pn)
-                        <option value="{{$pn['id']}}" {{$sel('partner_id')==$pn['id']?'selected':''}}>{{$pn['code'].' - '.$pn['name']}}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="form-group col-md-4">
+                <div class="form-group col-md-8">
                     <label>Diễn giải</label>
                     <input type="text" name="reason" class="form-control" value="{{$sel('reason')}}"/>
                 </div>

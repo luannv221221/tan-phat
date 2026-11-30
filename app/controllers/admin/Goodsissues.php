@@ -47,6 +47,7 @@ class Goodsissues extends Controller {
     private function formData(){
         $this->__data['content']['warehouses'] = $this->__warehouse->getActive();
         $this->__data['content']['partners']   = $this->__partner->getActive();
+        $this->__data['content']['dsNhanVien'] = nhan_vien_cong_ty();
         $this->__data['content']['parts']      = $this->__part->choGara(true);
     }
 
@@ -93,13 +94,17 @@ class Goodsissues extends Controller {
 
         $f     = $this->__request->getFields();
         $lines = $this->buildLines();
+        $dt    = doc_doi_tuong_phieu_kho($f, $this->__partner);
 
         $id = $this->__model->add([
             'issue_no'           => $this->__model->nextNo(),
             'issue_type'         => $f['type'],
             'warehouse_id'       => (int) $f['warehouse_id'],
-            'partner_id'         => $this->partnerId(),
-            'partner_name'       => !empty($f['partner_name']) ? trim($f['partner_name']) : null,
+            /* Đối tượng chọn giống phiếu thu / chi (khách 30/11/2026) */
+            'partner_id'         => $dt['partner_id'],
+            'partner_name'       => $dt['partner_name'],
+            'dt_loai'            => $dt['dt_loai'],
+            'user_id'            => $dt['user_id'],
             'issue_date'         => $f['issue_date'],
             'reason'             => !empty($f['reason']) ? trim($f['reason']) : null,
             'total_amount'       => 0,
@@ -165,6 +170,7 @@ class Goodsissues extends Controller {
 
         $f     = $this->__request->getFields();
         $lines = $this->buildLines();
+        $dt    = doc_doi_tuong_phieu_kho($f, $this->__partner);
 
         /* Phiếu theo đơn bán: chỉ hàng trên đơn, không vượt phần còn lại
            (tính cả phiếu nháp khác của đơn — nháp đang giữ chỗ). */
@@ -177,8 +183,11 @@ class Goodsissues extends Controller {
         $this->__model->edit([
             'issue_type'         => $f['type'],
             'warehouse_id'       => (int) $f['warehouse_id'],
-            'partner_id'         => $this->partnerId(),
-            'partner_name'       => !empty($f['partner_name']) ? trim($f['partner_name']) : null,
+            /* Đối tượng chọn giống phiếu thu / chi (khách 30/11/2026) */
+            'partner_id'         => $dt['partner_id'],
+            'partner_name'       => $dt['partner_name'],
+            'dt_loai'            => $dt['dt_loai'],
+            'user_id'            => $dt['user_id'],
             'issue_date'         => $f['issue_date'],
             'reason'             => !empty($f['reason']) ? trim($f['reason']) : null,
         ], $id);
@@ -373,6 +382,10 @@ class Goodsissues extends Controller {
     private function validateInput(){
         $f = $this->__request->getFields();
         $errors = [];
+
+        // Đối tượng: "Khác" phải có tên; "Nhân viên" phải là người của công ty
+        $dt = doc_doi_tuong_phieu_kho($f, $this->__partner);
+        if ($dt['loi'] !== '') $errors['doi_tuong'] = $dt['loi'];
 
         if (empty($f['type']) || !isset(GoodsIssuesModel::$types[$f['type']])){
             $errors['type'] = 'Chọn loại phiếu xuất';

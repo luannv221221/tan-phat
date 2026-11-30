@@ -866,6 +866,138 @@ function o_chon_vat($ten, $dangChon, array $tuyChon = []){
     return $h . '</select>';
 }
 
+/* =========================================================================
+ * ĐỐI TƯỢNG TRÊN PHIẾU XUẤT / NHẬP KHO — chọn giống phiếu thu / chi
+ *
+ * Khách 30/11/2026 (file Tracking, sheet tracking2, mục 4): "Phiếu xuất kho,
+ * nhập kho có thêm chọn đối tượng giống thu /chi". Ba loại như
+ * AccVouchersModel::$doiTuong: Khách hàng / Nhà cung cấp, Nhân viên, Khác (gõ
+ * tay). Lưu `dt_loai` + `partner_id` / `user_id` + TÊN chụp lúc lập ở
+ * `partner_name` (migration 000129). Một chỗ cho cả bốn form của hai màn.
+ * ========================================================================= */
+
+/**
+ * Ba loại đối tượng — CÙNG nhãn với AccVouchersModel::$doiTuong (phiếu thu / chi).
+ * Không gọi thẳng lớp model đó: model không tự nạp theo tên lớp, gọi từ helper
+ * trước khi có ai Load::model() nó là lỗi "Class not found".
+ */
+function loai_doi_tuong_phieu_kho(){
+    return [
+        'partner' => 'Khách hàng / Nhà cung cấp',
+        'user'    => 'Nhân viên',
+        'khac'    => 'Khác (gõ tay)',
+    ];
+}
+
+/** Nhân viên ĐANG BẬT của công ty đang làm việc — cho ô chọn đối tượng */
+function nhan_vien_cong_ty(){
+    static $cache = null;
+    if ($cache !== null) return $cache;
+    $gid = gara_hien_tai_id();
+    if (empty($gid)) return $cache = [];
+    return $cache = (array) \App\core\Load::model('UsersModel')->getLists(['users.garage_id' => (int) $gid, 'users.status' => 1]);
+}
+
+/**
+ * Đọc đối tượng từ form phiếu kho.
+ * @return array ['dt_loai','partner_id','user_id','partner_name','loi'] — 'loi' rỗng là hợp lệ
+ */
+function doc_doi_tuong_phieu_kho(array $f, $partnerModel){
+    $loai = isset($f['dt_loai']) && isset(loai_doi_tuong_phieu_kho()[$f['dt_loai']]) ? $f['dt_loai'] : 'partner';
+    $ra = ['dt_loai' => $loai, 'partner_id' => null, 'user_id' => null, 'partner_name' => null, 'loi' => ''];
+
+    if ($loai === 'partner'){
+        /* Để trống = vãng lai, như trước. Chọn thì chụp TÊN lúc lập: sửa tên
+           khách sau này không làm đổi phiếu đã in. */
+        $id = !empty($f['partner_id']) ? (int) $f['partner_id'] : 0;
+        $p  = $id > 0 ? $partnerModel->getDetail($id) : null;
+        if (!empty($p)){
+            $ra['partner_id']   = (int) $p['id'];
+            $ra['partner_name'] = mb_substr((string) $p['name'], 0, 255);
+        }
+    } elseif ($loai === 'user'){
+        /* CHỈ nhân viên của chính công ty — gửi tay id của người công ty khác
+           là bị loại, không lưu được. */
+        $id = !empty($f['user_id']) ? (int) $f['user_id'] : 0;
+        foreach (nhan_vien_cong_ty() as $u){
+            if ((int) $u['id'] === $id){
+                $ra['user_id']      = $id;
+                $ra['partner_name'] = mb_substr((string) $u['name'], 0, 255);
+                break;
+            }
+        }
+        if ($ra['user_id'] === null) $ra['loi'] = 'Chọn nhân viên của công ty';
+    } else {
+        $ten = isset($f['dt_ten']) ? trim((string) $f['dt_ten']) : '';
+        if ($ten === '') $ra['loi'] = 'Gõ tên đối tượng (chọn "Khác" thì phải có tên)';
+        else $ra['partner_name'] = mb_substr($ten, 0, 255);
+    }
+    return $ra;
+}
+
+/** Nhãn ngắn của loại đối tượng để in cạnh tên: "Nhân viên", "Khác"... */
+function nhan_doi_tuong_phieu_kho($dtLoai){
+    if ($dtLoai === 'user') return 'Nhân viên';
+    if ($dtLoai === 'khac') return 'Khác';
+    return '';
+}
+
+/**
+ * Ô chọn đối tượng cho form phiếu kho (một khối `form-row`).
+ *
+ * @param array  $dang  ['dt_loai','partner_id','user_id','dt_ten'] đang chọn
+ * @param string $loi   câu lỗi (nếu có) hiện dưới khối
+ */
+function o_doi_tuong_phieu_kho(array $dang, array $dsPartner, array $dsNhanVien, $loi = ''){
+    $loai = isset($dang['dt_loai']) && isset(loai_doi_tuong_phieu_kho()[$dang['dt_loai']]) ? $dang['dt_loai'] : 'partner';
+    $pDang = !empty($dang['partner_id']) ? (int) $dang['partner_id'] : 0;
+    $uDang = !empty($dang['user_id']) ? (int) $dang['user_id'] : 0;
+    $tDang = isset($dang['dt_ten']) ? (string) $dang['dt_ten'] : '';
+    $khoi  = 'dtk-' . substr(md5(uniqid('', true)), 0, 8);
+
+    $h  = '<div class="form-row dtk-khoi" id="' . e($khoi) . '">';
+    $h .= '<div class="form-group col-12 mb-2"><label class="d-block mb-1">Đối tượng</label>';
+    foreach (loai_doi_tuong_phieu_kho() as $k => $nhan){
+        $id = $khoi . '-' . $k;
+        $h .= '<div class="custom-control custom-radio custom-control-inline">'
+            . '<input type="radio" class="custom-control-input dtk-loai" id="' . e($id) . '" name="dt_loai" value="' . e($k) . '"'
+            . ($loai === $k ? ' checked' : '') . '>'
+            . '<label class="custom-control-label" for="' . e($id) . '">' . e($nhan) . '</label></div>';
+    }
+    $h .= '</div>';
+
+    $h .= '<div class="form-group col-md-6 dtk-o" data-cho="partner">'
+        . '<select name="partner_id" class="form-control js-search" style="width:100%" data-placeholder="Gõ tên hoặc mã để tìm...">'
+        . '<option value="">— Chọn / vãng lai —</option>';
+    foreach ($dsPartner as $p){
+        $h .= '<option value="' . (int) $p['id'] . '"' . ($pDang === (int) $p['id'] ? ' selected' : '') . '>'
+            . e($p['code'] . ' - ' . $p['name']) . '</option>';
+    }
+    $h .= '</select></div>';
+
+    $h .= '<div class="form-group col-md-6 dtk-o" data-cho="user">'
+        . '<select name="user_id" class="form-control"><option value="">— Chọn nhân viên —</option>';
+    foreach ($dsNhanVien as $u){
+        $h .= '<option value="' . (int) $u['id'] . '"' . ($uDang === (int) $u['id'] ? ' selected' : '') . '>'
+            . e($u['name'] . (!empty($u['email']) ? ' — ' . $u['email'] : '')) . '</option>';
+    }
+    $h .= '</select></div>';
+
+    $h .= '<div class="form-group col-md-6 dtk-o" data-cho="khac">'
+        . '<input type="text" name="dt_ten" class="form-control" maxlength="255" placeholder="Tên người / đơn vị nhận hoặc giao hàng" value="' . e($tDang) . '">'
+        . '</div>';
+
+    if ($loi !== '') $h .= '<div class="col-12"><small class="text-danger">' . e($loi) . '</small></div>';
+    $h .= '</div>';
+
+    /* Hiện đúng ô của loại đang chọn — cùng cách màn thu / chi (acc-vouchers). */
+    $h .= '<script>(function(){var k=document.getElementById(' . json_encode($khoi, JSON_HEX_TAG) . ');if(!k)return;'
+        . 'function ve(){var c=k.querySelector(".dtk-loai:checked"),v=c?c.value:"partner";'
+        . 'k.querySelectorAll(".dtk-o").forEach(function(o){o.style.display=o.getAttribute("data-cho")===v?"":"none";});}'
+        . 'k.querySelectorAll(".dtk-loai").forEach(function(r){r.addEventListener("change",ve);});ve();})();</script>';
+    return $h;
+}
+
 /**
  * Gom thuế theo từng mức thuế suất của các dòng — cho bản in, HĐĐT, màn xem.
  *

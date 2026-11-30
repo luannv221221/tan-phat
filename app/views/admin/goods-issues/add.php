@@ -52,17 +52,17 @@ $selType = !empty($old['type']) ? $old['type'] : 'xuat_ban';
                     {!! !empty($errors['warehouse_id'])?'<small class="text-danger">'.e($errors['warehouse_id']).'</small>':false !!}
                 </div>
             </div>
+            <?php
+            /* Đối tượng chọn giống phiếu thu / chi (khách 30/11/2026) */
+            echo o_doi_tuong_phieu_kho([
+                'dt_loai'    => !empty($old['dt_loai']) ? $old['dt_loai'] : 'partner',
+                'partner_id' => !empty($old['partner_id']) ? $old['partner_id'] : 0,
+                'user_id'    => !empty($old['user_id']) ? $old['user_id'] : 0,
+                'dt_ten'     => !empty($old['dt_ten']) ? $old['dt_ten'] : '',
+            ], (array) $partners, (array) $dsNhanVien, !empty($errors['doi_tuong']) ? $errors['doi_tuong'] : '');
+            ?>
             <div class="form-row">
-                <div class="form-group col-md-4">
-                    <label>Đối tượng</label>
-                    <select name="partner_id" class="form-control js-search" data-placeholder="Gõ tên hoặc mã để tìm...">
-                        <option value="">— Chọn / vãng lai —</option>
-                        @foreach ($partners as $pn)
-                        <option value="{{$pn['id']}}" {{(!empty($old['partner_id']) && $old['partner_id']==$pn['id'])?'selected':''}}>{{$pn['code'].' - '.$pn['name']}}</option>
-                        @endforeach
-                    </select>
-                </div>
-                <div class="form-group col-md-4">
+                <div class="form-group col-md-8">
                     <label>Diễn giải</label>
                     <input type="text" name="reason" class="form-control" value="{{!empty($old['reason'])?$old['reason']:''}}"/>
                 </div>
