@@ -45,6 +45,9 @@ class SoQuyModel extends Model {
     protected $_fields   = '*';
     protected $_primary  = 'id';
     protected $_theoGara = true;
+    /* maThem() đọc acc_accounts qua dkChungVaRieng(): danh mục kế toán KHÔNG
+       theo công tắc "Cho dùng chung dữ liệu từ tổng" — như AccAccountsModel. */
+    protected $_theoCongTacDungChung = false;
 
     const TIEN_MAT  = 'tien_mat';
     const NGAN_HANG = 'ngan_hang';

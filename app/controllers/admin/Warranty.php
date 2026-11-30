@@ -179,6 +179,9 @@ class Warranty extends Controller {
         $this->formData();
         $this->__data['content']['page_name'] = 'Phiếu ' . $item['request_no'];
         $this->__data['content']['item']      = $item;
+        // Sản phẩm trên phiếu luôn có trong ô chọn (công ty tắt dùng chung vẫn sửa được phiếu cũ)
+        $this->__data['content']['parts']     = $this->__part->kemHangCuaPhieu(
+            $this->__data['content']['parts'], !empty($item['part_id']) ? [(int) $item['part_id']] : []);
         $this->__data['content']['loai']      = WarrantyRequestsModel::loaiHopLe($item['loai'] ?? '');
         $this->__data['content']['handovers'] = $this->__handover->getByWarranty($id);
         $this->__data['content']['handoverTypes'] = WarrantyHandoversModel::$types;

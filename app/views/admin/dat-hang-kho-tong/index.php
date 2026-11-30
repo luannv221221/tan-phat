@@ -24,6 +24,17 @@
     </div>
 </div>
 @else
+@if (!empty($tatDungChung))
+<?php /* Công ty đã tắt "Cho dùng chung dữ liệu từ tổng" (000125) */ ?>
+<div class="card card-outline card-secondary">
+    <div class="card-body text-center py-5">
+        <div class="h1 text-muted mb-3"><i class="fas fa-ban"></i></div>
+        <h4 class="mb-2">Công ty này không dùng chung dữ liệu từ tổng</h4>
+        <p class="text-muted mb-0">Hàng hoá của kho tổng không hiện với công ty này nên không đặt hàng kho tổng được.<br/>
+           Muốn đặt lại thì nhờ công ty tổng bật <b>"Cho dùng chung dữ liệu từ tổng"</b> ở màn Quản lý công ty.</p>
+    </div>
+</div>
+@else
 
 <form action="{{_WEB_URL.'/admin/'.$routeBase.'/dat'}}" method="post">
     <?php echo csrf_field(); ?>
@@ -96,4 +107,5 @@
         @endif
     </div>
 </form>
+@endif
 @endif

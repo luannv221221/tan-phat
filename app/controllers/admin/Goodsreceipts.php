@@ -153,6 +153,9 @@ class Goodsreceipts extends Controller {
         $this->__data['content']['page_name'] = 'Phiếu ' . $item['receipt_no'];
         $this->__data['content']['item']      = $item;
         $this->__data['content']['items']     = $this->__itemModel->getByReceipt($id);
+        // Hàng đang nằm trên phiếu luôn có trong ô chọn (công ty tắt dùng chung vẫn sửa được phiếu cũ)
+        $this->__data['content']['parts'] = $this->__part->kemHangCuaPhieu(
+            $this->__data['content']['parts'], array_column($this->__data['content']['items'], 'part_id'));
         $this->__data['content']['voucher']   = null;
         $this->__data['content']['msg']       = Session::flash('msg');
         $this->__data['content']['errors']    = Session::flash('errors');

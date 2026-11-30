@@ -153,6 +153,14 @@ class Garages extends Controller {
            báo 25/11/2026). Gara tổng thì không: chủ của nó là quản trị hệ thống. */
         $c['laTong']    = (int) $item['is_master'] === 1;
         $c['chu']       = $c['laTong'] ? null : $this->model('MoGaraModel')->chuGara((int) $id);
+        /* CÔNG TẮC "CHO DÙNG CHUNG DỮ LIỆU TỪ TỔNG" (khách 30/11/2026, 000125).
+           Công ty tổng không có: dữ liệu dùng chung là của chính nó. CSDL chưa
+           chạy 000125 (thiếu cột) thì cũng không vẽ — vẽ ra mà lưu không được
+           là lừa người bấm. Số liệu "đang dùng hàng Tân Phát ở đâu" để cảnh báo
+           TRƯỚC khi tắt. */
+        $c['coCongTac']   = !$c['laTong'] && array_key_exists('dung_chung_tong', $item);
+        $c['dungChung']   = !$c['coCongTac'] || (int) $item['dung_chung_tong'] === 1;
+        $c['truocKhiTat'] = $c['coCongTac'] ? $this->model('PartsModel')->thongKeTruocKhiTat((int) $id) : [];
         $c['msg']       = Session::flash('msg');
         $c['errors']    = Session::flash('errors');
         $c['old']       = Session::flash('old');
@@ -194,7 +202,35 @@ class Garages extends Controller {
            nền tảng, không phải một ô tích trên form. */
         $data['is_master'] = (int) $item['is_master'];
 
+        /* CÔNG TẮC DÙNG CHUNG — chỉ ghi khi form THỰC SỰ có ô đó (dấu
+           `co_o_dung_chung`): checkbox bỏ tick thì trình duyệt không gửi gì, nên
+           thiếu dấu này là không phân biệt được "tắt" với "form không có ô" —
+           mà nhầm thì là tắt sạch dữ liệu của một công ty sau lưng người sửa.
+           Chỉ Tân Phát đổi được (màn này đã chỉ Tân Phát vào được; kiểm lại ở
+           đây vì đây là chỗ GHI), và không bao giờ cho công ty tổng. */
+        $f         = $this->__request->getFields();
+        $tatMoi    = false;
+        $batLai    = false;
+        if (empty($item['is_master']) && array_key_exists('dung_chung_tong', $item)
+            && isset($f['co_o_dung_chung']) && la_gara_tong()){
+            $moi = !empty($f['dung_chung_tong']) ? 1 : 0;
+            $data['dung_chung_tong'] = $moi;
+            $tatMoi = $moi === 0 && (int) $item['dung_chung_tong'] === 1;
+            $batLai = $moi === 1 && (int) $item['dung_chung_tong'] === 0;
+        }
+
         $this->__model->edit($data, $id);
+        \App\core\Model::quenBoNhoGara();
+
+        $nhanCongTac = '';
+        if ($tatMoi){
+            $tk = $this->model('PartsModel')->thongKeTruocKhiTat((int) $id);
+            $nhanCongTac = ' Đã TẮT dùng chung dữ liệu từ tổng: ' . $data['name']
+                         . ' thôi thấy hàng hoá, danh mục, bảng giá của công ty tổng.'
+                         . $this->loiNhacKhiTat($tk);
+        } elseif ($batLai){
+            $nhanCongTac = ' Đã BẬT lại dùng chung dữ liệu từ tổng cho ' . $data['name'] . '.';
+        }
 
         /* Tài khoản chủ gara — sửa họ tên / email, đặt mật khẩu mới; gara chưa
            có chủ thì tạo. Lỗi ở phần này thì quay lại màn sửa (giữ chữ đã gõ),
@@ -209,7 +245,7 @@ class Garages extends Controller {
                 $old = $f;
                 unset($old['chu_password']);
                 Session::flash('old', $old);
-                Session::flash('msg', 'Đã lưu thông tin công ty. ' . $kq['loi']);
+                Session::flash('msg', 'Đã lưu thông tin công ty.' . $nhanCongTac . ' ' . $kq['loi']);
                 $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id);
                 return;
             }
@@ -218,8 +254,21 @@ class Garages extends Controller {
             $them = '';
         }
 
-        Session::flash('msg', 'Cập nhật ' . $this->labelOne . ' thành công.' . $them);
+        Session::flash('msg', 'Cập nhật ' . $this->labelOne . ' thành công.' . $nhanCongTac . $them);
         $this->__response->redirect('admin/' . $this->routeBase);
+    }
+
+    /**
+     * Câu nhắc sau khi TẮT dùng chung — nói bằng số, đúng những gì công ty đó
+     * sẽ gặp. Không có gì đáng nhắc thì chuỗi rỗng.
+     */
+    private function loiNhacKhiTat(array $tk){
+        $y = [];
+        if (!empty($tk['chung_tu']))  $y[] = (int) $tk['chung_tu'] . ' mặt hàng của công ty tổng đang nằm trên chứng từ (phiếu cũ vẫn mở, in được; phiếu mới không chọn được nữa)';
+        if (!empty($tk['ton_kho']))   $y[] = (int) $tk['ton_kho'] . ' mặt hàng của công ty tổng còn tồn trong kho của công ty (không chọn được để bán / xuất nữa)';
+        if (!empty($tk['da_chon']))   $y[] = (int) $tk['da_chon'] . ' mặt hàng đã chọn ở Danh mục của công ty thôi hiện (bật lại là có lại)';
+        if (!empty($tk['xep_chung'])) $y[] = (int) $tk['xep_chung'] . ' hàng hoá riêng đang xếp vào danh mục / thương hiệu / đơn vị tính / thông số của công ty tổng (sửa hàng đó thì chọn lại)';
+        return empty($y) ? '' : ' Lưu ý: ' . implode('; ', $y) . '.';
     }
 
     public function delete($id){

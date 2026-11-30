@@ -157,6 +157,8 @@ class Purchaseorders extends Controller {
         $c['page_name'] = 'Đơn mua ' . $item['po_no'];
         $c['item']      = $item;
         $c['lines']     = $this->__item->getByPo($id);
+        // Hàng đang nằm trên đơn luôn có trong ô chọn (công ty tắt dùng chung vẫn sửa được đơn cũ)
+        $c['parts']     = $this->__part->kemHangCuaPhieu($c['parts'], array_column((array) $c['lines'], 'part_id'));
         $c['serials']   = $this->__serial->getByPo($id);
 
         $this->render('layouts/admin/master_admin', $this->__data);

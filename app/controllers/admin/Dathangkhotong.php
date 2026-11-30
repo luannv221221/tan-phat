@@ -39,8 +39,13 @@ class Dathangkhotong extends Controller {
         $c['msgError']  = Session::flash('msgError');
         $c['laKhoTong'] = la_gara_tong();
         $c['hang']      = [];
+        /* Công ty đã TẮT "Cho dùng chung dữ liệu từ tổng" (000125): không thấy
+           hàng kho tổng nên không có gì để đặt — nói lý do, đừng để một bảng rỗng. */
+        $gid = (int) gara_hien_tai_id();
+        $c['tatDungChung'] = !$c['laKhoTong'] && $gid > 0
+                          && !$this->model('GaragesModel')->dangDungChungTong($gid);
 
-        if (!$c['laKhoTong']){
+        if (!$c['laKhoTong'] && !$c['tatDungChung']){
             /* Danh mục KHO TỔNG kèm tồn đang có bên đó. Hỏi tồn trong ngữ cảnh
                gara tổng: StocksModel từ chối mọi kho không thuộc gara làm việc,
                hỏi từ phía gara sẽ ra 0 hết. */

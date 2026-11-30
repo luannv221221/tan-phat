@@ -24,6 +24,10 @@ class AccAccountsModel extends Model {
     protected $_fields  = '*';
     protected $_primary = 'id';
     protected $_chungVaRieng = true;
+    /* KHÔNG theo công tắc "Cho dùng chung dữ liệu từ tổng" (000125): danh mục
+       kế toán gán từng mục cho từng công ty ở Quản lý công ty › 📘 (000124),
+       và công ty không có hệ thống tài khoản thì không lập được phiếu thu / chi. */
+    protected $_theoCongTacDungChung = false;
 
     /** Danh sách cho bảng quản trị = thứ tự cây, thụt lề theo 'depth' */
     public function getLists(){ return $this->getTree(); }

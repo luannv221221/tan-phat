@@ -19,6 +19,8 @@ class AccVoucherTypesModel extends Model {
     protected $_fields  = '*';
     protected $_primary = 'id';
     protected $_chungVaRieng = true;
+    /* KHÔNG theo công tắc "Cho dùng chung dữ liệu từ tổng" — như AccAccountsModel. */
+    protected $_theoCongTacDungChung = false;
 
     public static $loai = ['thu' => 'Phiếu thu', 'chi' => 'Phiếu chi'];
 

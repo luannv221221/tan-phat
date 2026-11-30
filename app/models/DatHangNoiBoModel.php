@@ -74,6 +74,12 @@ class DatHangNoiBoModel extends Model {
         if (!empty($garaMua['is_master'])){
             throw new \RuntimeException('Kho tổng không đặt hàng của chính mình.');
         }
+        /* Công ty đã TẮT "Cho dùng chung dữ liệu từ tổng" (000125) không thấy
+           hàng kho tổng — đặt hàng kho tổng là chọn đúng thứ nó không được thấy.
+           Nói thẳng lý do thay vì câu "chỉ đặt được hàng của kho tổng". */
+        if (!$this->duocDungChungTong((int) $garaMua['id'])){
+            throw new \RuntimeException('Công ty này không dùng chung dữ liệu từ tổng nên không đặt hàng kho tổng được.');
+        }
 
         $garaTong = Load::model('GaragesModel')->getMaster();
         if (empty($garaTong['id'])){

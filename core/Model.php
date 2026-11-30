@@ -44,6 +44,27 @@ class Model extends Database {
      */
     protected $_chungVaRieng = false;
 
+    /**
+     * Bảng chung-và-riêng này CÓ THEO công tắc "Cho dùng chung dữ liệu từ tổng"
+     * của công ty không (cột `garages.dung_chung_tong`, migration 000125).
+     *
+     * Khách 30/11/2026: "nếu tắt là không nhìn thấy bất kỳ dữ liệu từ tổng".
+     * Công ty bị TẮT thì điều kiện ĐỌC của bảng chung-và-riêng thu về đúng
+     * điều kiện SỞ HỮU — `garage_id = <công ty>`, phần `garage_id IS NULL` của
+     * Tân Phát biến mất ở getList / getFirst / dkChungVaRieng / locChungVaRieng,
+     * tức mọi danh sách, ô chọn, tìm kiếm, trang web đi qua các hàm đó.
+     *
+     * Mặc định true. Model nào KHÔNG theo thì tự khai false — hiện có đúng danh
+     * mục kế toán (AccAccounts, AccVoucherTypes, SoQuy đọc acc_accounts): đã gán
+     * từng mục cho từng công ty ở Quản lý công ty › 📘 (000124), và công ty
+     * không có hệ thống tài khoản thì không lập nổi một phiếu thu.
+     *
+     * Model không bật $_chungVaRieng mà vẫn gọi dkChungVaRieng() cho bảng
+     * khác (PartPricesModel đọc `parts`) thì cờ này của CHÍNH model đó quyết
+     * định — nên để nguyên mặc định là đi đúng theo bảng hàng hoá.
+     */
+    protected $_theoCongTacDungChung = true;
+
     /** Gara ép từ ngoài — chỉ có tác dụng ở dòng lệnh (test, công cụ) */
     private static $__garaEp = null;
 
@@ -112,6 +133,62 @@ class Model extends Database {
     /** Nhớ is_master theo id gara — hỏi mỗi truy vấn một lần là thừa một câu SQL */
     private static $__laTong = [];
 
+    /** Nhớ cờ dung_chung_tong theo id gara — cùng lý do với $__laTong */
+    private static $__dungChung = [];
+
+    /**
+     * Ngăn nhớ tạm THEO GARA cho lớp con (ví dụ PartsModel nhớ "hàng tổng công
+     * ty đã dùng"). Để ở lớp cha để quenBoNhoGara() xoá được một thể.
+     */
+    protected static $_nhoTheoGara = [];
+
+    /**
+     * Quên mọi bộ nhớ đệm theo gara (is_master, dung_chung_tong, ngăn nhớ của lớp con).
+     *
+     * Trên web mỗi request là một tiến trình mới nên gần như không cần. Cần ở
+     * hai chỗ: ngay sau khi lưu công tắc dùng chung (cùng request còn đọc tiếp),
+     * và bộ test đổi cờ giữa chừng trong một tiến trình dòng lệnh.
+     */
+    public static function quenBoNhoGara(){
+        self::$__laTong     = [];
+        self::$__dungChung  = [];
+        self::$_nhoTheoGara = [];
+    }
+
+    /** Đọc một lượt dòng `garages` của $id, điền cả hai bộ nhớ đệm */
+    private function napGara($id){
+        /* SELECT * chứ không kê tên cột: CSDL chưa chạy 000125 thì không có cột
+           dung_chung_tong, kê tên là cả hệ thống đổ lỗi SQL. Thiếu cột = bật,
+           đúng như trước khi có công tắc. */
+        $r = $this->firstRaw('SELECT * FROM `garages` WHERE `id` = ?', [$id]);
+        self::$__laTong[$id]    = !empty($r) && (int) $r['is_master'] === 1;
+        self::$__dungChung[$id] = empty($r) || !array_key_exists('dung_chung_tong', $r)
+                               || (int) $r['dung_chung_tong'] === 1;
+    }
+
+    /**
+     * Công ty $id có được thấy dữ liệu dùng chung của công ty tổng không.
+     * Công ty tổng luôn true — dữ liệu đó là của chính nó.
+     */
+    public function duocDungChungTong($id){
+        $id = (int) $id;
+        if ($id <= 0) return true;
+        if (!array_key_exists($id, self::$__dungChung)) $this->napGara($id);
+        return self::$__laTong[$id] || self::$__dungChung[$id];
+    }
+
+    /**
+     * Ở truy vấn này có phải GIẤU phần dùng chung không: công ty làm việc
+     * (garaSoHuu() > 0, tức không phải công ty tổng / dòng lệnh) đang TẮT công
+     * tắc, và model này theo công tắc. Trả id công ty khi phải giấu, 0 khi không.
+     */
+    protected function anPhanChung(){
+        if (!$this->_theoCongTacDungChung) return 0;
+        $so = $this->garaSoHuu();
+        if ($so === null || (int) $so <= 0) return 0;
+        return $this->duocDungChungTong($so) ? 0 : (int) $so;
+    }
+
     /**
      * Gara đang lọc có phải GARA TỔNG không — tính theo garaLoc(), KHÔNG theo
      * phiên đăng nhập.
@@ -144,10 +221,7 @@ class Model extends Database {
     protected function laGaraTongTheoId($id){
         $id = (int) $id;
         if ($id <= 0) return false;
-        if (!array_key_exists($id, self::$__laTong)){
-            $r = $this->firstRaw('SELECT `is_master` FROM `garages` WHERE `id` = ?', [$id]);
-            self::$__laTong[$id] = !empty($r) && (int) $r['is_master'] === 1;
-        }
+        if (!array_key_exists($id, self::$__laTong)) $this->napGara($id);
         return self::$__laTong[$id];
     }
 
@@ -174,6 +248,8 @@ class Model extends Database {
         $so = $this->garaSoHuu();
         if ($so === 0)    return ['1 = 0', []];
         if ($so === null) return [$cot . ' IS NULL', []];         // gara tổng: danh mục tổng là của nó
+        // Công ty đã TẮT "dùng chung dữ liệu từ tổng": chỉ còn dòng của mình
+        if ($this->anPhanChung() > 0) return [$cot . ' = ?', [$so]];
         return ['(' . $cot . ' = ? OR ' . $cot . ' IS NULL)', [$so]];
     }
 
@@ -195,6 +271,8 @@ class Model extends Database {
         $so  = $this->garaSoHuu();
         if ($so === 0)    return $q->where($cot, '=', 0);          // không gara nào có id 0
         if ($so === null) return $q->whereNull($cot);
+        // Công ty đã TẮT "dùng chung dữ liệu từ tổng": chỉ còn dòng của mình
+        if ($this->anPhanChung() > 0) return $q->where($cot, '=', $so);
         return $q->where(function($s) use ($cot, $so){
             $s->where($cot, '=', $so);
             $s->whereOrNull($cot);

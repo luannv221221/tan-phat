@@ -159,6 +159,16 @@ $tien = function ($v){ return $v === null || $v === '' ? '' : number_format((flo
 </div>
 
 <?php /* ================= KHỐI 3: chọn từ kho tổng ================= */ ?>
+@if (!empty($tatDungChung))
+<?php /* Công ty đã tắt "Cho dùng chung dữ liệu từ tổng" (000125) — nói lý do
+         thay vì một bảng rỗng ghi "danh mục tổng chưa có mặt hàng nào". */ ?>
+<div class="alert alert-secondary">
+    <i class="fas fa-ban mr-1"></i>
+    <b>{{$gara['name']}} không dùng chung dữ liệu từ tổng.</b>
+    Hàng hoá của kho tổng không hiện ở đây, không chọn được để bán. Danh mục của công ty chỉ gồm hàng riêng ở trên.
+    Muốn chọn lại hàng kho tổng thì nhờ công ty tổng bật <b>"Cho dùng chung dữ liệu từ tổng"</b> ở màn Quản lý công ty.
+</div>
+@else
 <div class="card card-outline card-primary">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-warehouse mr-2"></i>Chọn mặt hàng từ kho tổng</h3>
@@ -223,6 +233,7 @@ $tien = function ($v){ return $v === null || $v === '' ? '' : number_format((flo
         </div>
     </form>
 </div>
+@endif
 
 @endif
 

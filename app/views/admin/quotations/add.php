@@ -245,6 +245,9 @@ $tabs = [
              Danh muc chung la cua chinh no, nen "Cong ty" va "Kho tong" tro
              thanh mot thu. Hai nut giong het nhau canh nhau thi nguoi dung
              bam thu ca hai de tim khac biet khong co that. */ ?>
+    <?php /* Công ty đã tắt "Cho dùng chung dữ liệu từ tổng" (000125): nguồn Kho
+             tổng rỗng, chỉ còn một nguồn — không vẽ nút "Kho tổng 0" vô nghĩa. */ ?>
+    <?php if (!empty($partsTong)): ?>
     <?php if (!empty($garaCuaPhieu) && empty($garaCuaPhieu['is_master'])): ?>
     <?php $__garaTrong = empty($partsGara); ?>
     <div class="card card-outline card-secondary mb-2">
@@ -295,6 +298,7 @@ $tabs = [
             <span class="text-muted small" id="nguon-mo-ta"></span>
         </div>
     </div>
+    <?php endif; ?>
     <?php endif; ?>
 
     <div class="card card-outline card-info">

@@ -61,6 +61,30 @@ class GaragesModel extends Model {
         return $this->updateById($data, $id);
     }
 
+    /**
+     * Bật / tắt "Cho dùng chung dữ liệu từ tổng" cho công ty $id (000125).
+     *
+     * Công ty tổng không có công tắc này — dữ liệu dùng chung là của chính
+     * nó — nên ở đây cũng không ghi cho nó. Trả false khi không ghi được (công
+     * ty tổng, không có công ty, CSDL chưa chạy 000125).
+     *
+     * Quên bộ nhớ đệm của Model ngay sau khi ghi: cùng request (hoặc cùng tiến
+     * trình test) đọc tiếp danh mục thì phải thấy cờ mới.
+     */
+    public function datDungChungTong($id, $bat){
+        $g = $this->getDetail((int) $id);
+        if (empty($g) || (int) $g['is_master'] === 1 || !array_key_exists('dung_chung_tong', $g)) return false;
+        $this->update('garages', ['dung_chung_tong' => $bat ? 1 : 0, 'update_at' => date('Y-m-d H:i:s')],
+                      '`id` = ?', [(int) $id]);
+        Model::quenBoNhoGara();
+        return true;
+    }
+
+    /** Công ty $id đang bật dùng chung không (thiếu cột / công ty tổng = bật) */
+    public function dangDungChungTong($id){
+        return $this->duocDungChungTong((int) $id);
+    }
+
     /** Bỏ cờ gara tổng ở mọi gara khác — chỉ được có MỘT gara tổng */
     public function clearMasterExcept($id){
         return $this->update('garages', ['is_master' => 0], '`id` != ?', [(int) $id]);

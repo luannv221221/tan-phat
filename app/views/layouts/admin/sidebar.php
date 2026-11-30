@@ -166,6 +166,14 @@ if (!empty($garaHienTai['is_master'])){
     $menuGroups['Hàng hoá'] = array_values(array_diff($menuGroups['Hàng hoá'], ['garage-catalog']));
 }
 
+/* Cong ty da TAT "Cho dung chung du lieu tu tong" (000125) khong thay hang kho
+ * tong nen khong dat hang kho tong duoc — an muc do khoi menu. Duong dan van vao
+ * duoc va man do tu noi ly do (cung nep voi garage-catalog ngay tren). */
+if (empty($garaHienTai['is_master']) && isset($garaHienTai['dung_chung_tong'])
+    && (int) $garaHienTai['dung_chung_tong'] === 0 && isset($menuGroups['Kho'])){
+    $menuGroups['Kho'] = array_values(array_diff($menuGroups['Kho'], ['dat-hang-kho-tong']));
+}
+
 $anNhom  = [];
 $menuDon = [];
 if (defined('_KHO_TONG_MENU_GON') && _KHO_TONG_MENU_GON && !empty($garaHienTai['is_master'])){

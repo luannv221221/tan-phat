@@ -188,7 +188,12 @@ class Shop extends Controller {
         $c['part']     = $part;
         $c['images']   = $this->__img->getByPart($pid);
         $c['attrs']    = $this->__attr->getByPart($pid);
-        $c['related']  = $this->__related->getRelatedParts($pid);
+        /* Phụ kiện đi kèm lưu theo id lúc khai hàng — chỉ giữ món GIAN HÀNG NÀY
+           đang bán (công ty đã tắt dùng chung dữ liệu từ tổng thì hàng kho tổng
+           không còn; hàng kho tổng công ty chưa chọn làm cũng không bán ở đây). */
+        $diKem = (array) $this->__related->getRelatedParts($pid);
+        $banDuoc = array_flip($this->__part->idLenWeb(array_column($diKem, 'id')));
+        $c['related']  = array_values(array_filter($diKem, function($r) use ($banDuoc){ return isset($banDuoc[(int) $r['id']]); }));
         $c['fitments'] = $this->__fitment->getCarYearsByPart($pid);
         $c['isMember'] = $this->isMember();
         $c['stock']    = $this->isMember() ? $this->__stock->sellableByPart($pid) : null;

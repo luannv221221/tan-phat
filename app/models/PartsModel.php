@@ -315,6 +315,13 @@ class PartsModel extends Model {
             return $q->whereNull('parts.garage_id');
         }
 
+        /* Công ty đã TẮT "Cho dùng chung dữ liệu từ tổng" (000125): website
+           của nó chỉ bán hàng của chính nó — kể cả món kho tổng từng chọn làm
+           ở Danh mục của công ty cũng thôi hiện. */
+        if (!$this->duocDungChungTong($gid)){
+            return $q->where('parts.garage_id', '=', $gid);
+        }
+
         /* Hàng kho tổng mà gara này đã chọn làm. Lấy ra danh sách id rồi lọc,
            thay vì join: hàm này chỉ nhận vào một truy vấn đã dựng sẵn ở nơi
            khác, thêm join vào đây dễ đụng các join có sẵn. Danh mục một gara
@@ -598,6 +605,9 @@ class PartsModel extends Model {
      *   Báo giá / hoá đơn thì để false vì gara CÓ bán dịch vụ.
      */
     public function getForSelect($chiHangCoKho = false){
+        // Toàn hàng kho tổng — công ty đã tắt dùng chung thì không có gì để chọn
+        if ($this->anHangTong()) return [];
+
         $q = $this->table($this->_table)
             ->select('`parts`.`id`, `parts`.`code`, `parts`.`name`, `parts`.`price`, '
                    . '`parts`.`sale_price`, `parts`.`item_type`, `part_units`.`name` AS unit_name')
@@ -678,6 +688,15 @@ class PartsModel extends Model {
              * do con dong cu. */
             if ($this->laGaraTongTheoId($garageId)) return [];
 
+            /* Công ty đã TẮT "Cho dùng chung dữ liệu từ tổng" (000125): danh
+               mục của nó chỉ còn hàng riêng. Món kho tổng từng tick chọn vẫn
+               nằm trong `garage_part_prices` (bật lại là có lại ngay) nhưng
+               không được đọc ra nữa. Hỏi theo $garageId chứ không theo công ty
+               đang làm việc — giống cách cả hàm này lấy giá theo $garageId. */
+            $phanTong = $this->duocDungChungTong($garageId)
+                ? ' OR (`parts`.`garage_id` IS NULL AND `gpp`.`id` IS NOT NULL AND `gpp`.`status` = 1)'
+                : '';
+
             /* `sale_price` KHÔNG được COALESCE thẳng về giá khuyến mãi của danh
                mục tổng.
 
@@ -707,13 +726,17 @@ class PartsModel extends Model {
                              ON `gpp`.`part_id` = `parts`.`id` AND `gpp`.`garage_id` = ?
                      WHERE `parts`.`status` = 1' . $loc . '
                        AND (
-                             `parts`.`garage_id` = ?
-                          OR (`parts`.`garage_id` IS NULL AND `gpp`.`id` IS NOT NULL AND `gpp`.`status` = 1)
+                             `parts`.`garage_id` = ?' . $phanTong . '
                        )
                      ORDER BY `parts`.`name` ASC';
             $bind = [$garageId, $garageId];
 
         } else {
+            /* Danh mục tổng nhìn từ một công ty đã TẮT dùng chung: không có gì.
+               Nút "Kho tổng" ở Lập báo giá, Đặt hàng kho tổng, ô chọn chứng từ
+               (choGara) đều đi qua đây. */
+            if ($this->anHangTong()) return [];
+
             $sql = 'SELECT `parts`.`id`, `parts`.`code`, `parts`.`name`, `parts`.`item_type`,
                            `parts`.`price`, `parts`.`sale_price`,
                            `parts`.`price` AS `gia_tong`,
@@ -787,7 +810,11 @@ class PartsModel extends Model {
      */
     public function search($keyword, $excludeId = 0, $limit = 20){
         // Phụ kiện đi kèm là chuyện của kho tổng — không gợi ý hàng riêng của gara
-        $q = $this->table($this->_table)->select('`id`, `code`, `name`')->whereNull('garage_id');
+        $q = $this->table($this->_table)->select('`id`, `code`, `name`');
+        /* ... trừ công ty đã TẮT dùng chung (000125): nó không thấy hàng kho
+           tổng, nên phụ kiện đi kèm của nó chỉ có thể là hàng của chính nó. */
+        $an = $this->anHangTong();
+        $q  = $an > 0 ? $q->where('garage_id', '=', $an) : $q->whereNull('garage_id');
 
         if ($excludeId > 0){
             $q = $q->where('id', '!=', (int) $excludeId);
@@ -872,6 +899,9 @@ class PartsModel extends Model {
      * Theo id — chỉ trong "kho tổng + hàng riêng của gara làm việc". Hàng riêng
      * của gara khác coi như không tồn tại: mở / sửa / chọn nó theo id là lộ tên,
      * mã, giá của gara kia.
+     *
+     * Công ty đã TẮT dùng chung (000125): hàng riêng + hàng kho tổng ĐÃ NẰM
+     * trên chứng từ / trong kho của nó (hangTongDaDung) — xem locKhoTongVaGara().
      */
     public function getDetail($id){
         return $this->locKhoTongVaGara($this->table($this->_table)->where('id', '=', (int) $id))->first();
@@ -881,9 +911,13 @@ class PartsModel extends Model {
      * Theo mã — trong "kho tổng + hàng riêng của gara làm việc". Đây là chỗ
      * kiểm trùng mã: chỉ mục (garage_id, code) không chặn được trùng giữa các
      * dòng garage_id NULL (MySQL coi các NULL là khác nhau), nên phải kiểm ở đây.
+     *
+     * Công ty đã TẮT dùng chung: chỉ trong hàng của chính nó. Nó không thấy mã
+     * của kho tổng thì cũng không được báo "mã đã tồn tại" vì mã đó — chỉ mục
+     * (garage_id, code) vẫn giữ mỗi công ty một mã một hàng.
      */
     public function findByCode($code){
-        return $this->locKhoTongVaGara($this->table($this->_table)->where('code', '=', $code))->first();
+        return $this->locTamNhin($this->table($this->_table)->where('code', '=', $code))->first();
     }
 
     /**
@@ -906,11 +940,218 @@ class PartsModel extends Model {
                                array_merge([(int) $id], $bd));
     }
 
-    /** Giới hạn truy vấn vào kho tổng (garage_id NULL) + hàng riêng của gara làm việc */
+    /**
+     * Giới hạn truy vấn vào kho tổng (garage_id NULL) + hàng riêng của gara làm
+     * việc — đường ĐỌC MỘT MẶT HÀNG mà chứng từ trỏ tới (getDetail, dungDuoc,
+     * vatTheoHang, kemHangCuaPhieu).
+     *
+     * Công ty đã TẮT "Cho dùng chung dữ liệu từ tổng" (000125): hàng riêng +
+     * đúng những món kho tổng ĐÃ NẰM trên chứng từ / trong kho của công ty đó.
+     * Không giữ phần "đã dùng" thì tắt công tắc là phá chứng từ cũ: mở phiếu
+     * nháp ra lưu lại bị chặn "mặt hàng không thuộc danh mục", báo thiếu tồn
+     * không ra tên hàng, phiếu bảo hành mất tên sản phẩm. Món kho tổng CHƯA
+     * dùng bao giờ thì vẫn không với tới được, kể cả gõ tay id.
+     */
     private function locKhoTongVaGara($q){
         $g = self::garaLoc();
         if ($g === null) return $q;
-        return $q->where(function($s) use ($g){ $s->whereNull('garage_id'); $s->orWhere('garage_id', '=', $g); });
+        $an = $this->anHangTong();
+        if ($an > 0){
+            $daDung = $this->hangTongDaDung($an);
+            return $q->where(function($s) use ($an, $daDung){
+                $s->where('parts.garage_id', '=', $an);
+                if (!empty($daDung)) $s->whereOrIn('parts.id', $daDung);
+            });
+        }
+        return $q->where(function($s) use ($g){ $s->whereNull('parts.garage_id'); $s->orWhere('parts.garage_id', '=', $g); });
+    }
+
+    /**
+     * Giới hạn truy vấn vào những gì công ty làm việc NHÌN THẤY khi tra cứu /
+     * kiểm trùng (findByCode, nextCode): như locKhoTongVaGara(), nhưng công ty
+     * đã tắt dùng chung thì CHỈ hàng của nó, không kèm phần "đã dùng".
+     */
+    private function locTamNhin($q){
+        $an = $this->anHangTong();
+        return $an > 0 ? $q->where('parts.garage_id', '=', $an) : $this->locKhoTongVaGara($q);
+    }
+
+    /**
+     * Id công ty làm việc khi nó đã TẮT "Cho dùng chung dữ liệu từ tổng"
+     * (000125) — tức phải giấu hàng kho tổng; 0 khi không phải giấu (đang bật,
+     * công ty tổng, dòng lệnh chưa ép gara).
+     */
+    public function anHangTong(){
+        return $this->anPhanChung();
+    }
+
+    /**
+     * Id hàng KHO TỔNG mà công ty $garaId đã có trên chứng từ hoặc trong kho:
+     * báo giá, hoá đơn bán, đơn mua, phiếu nhập / xuất / kiểm kê / chuyển kho,
+     * phiếu bảo hành, đơn web, tồn kho, thẻ kho. Nháp cũng tính.
+     *
+     * Dùng cho công ty đã TẮT dùng chung: những món này là LỊCH SỬ của chính
+     * công ty (chứng từ cũ phải mở / in / lưu lại được), khác với danh mục kho
+     * tổng nó không còn được chọn thêm. Nhớ theo request (Model::quenBoNhoGara()
+     * xoá).
+     *
+     * @return int[]
+     */
+    public function hangTongDaDung($garaId = null){
+        $g = $garaId === null ? self::garaLoc() : $garaId;
+        $g = (int) $g;
+        if ($g <= 0) return [];
+        $khoa = 'hangTongDaDung:' . $g;
+        if (!array_key_exists($khoa, self::$_nhoTheoGara)){
+            $ra = [];
+            foreach ($this->cauHangCuaCongTy(true) as $cau){
+                try {
+                    $dong = $this->getRaw('SELECT DISTINCT x.`part_id` FROM (' . $cau . ') x
+                                             JOIN `parts` p ON p.`id` = x.`part_id` AND p.`garage_id` IS NULL', [$g]);
+                } catch (\Throwable $e){ continue; }   // bảng chưa có ở CSDL cũ — bỏ qua câu đó
+                foreach ((array) $dong as $r) $ra[(int) $r['part_id']] = true;
+            }
+            self::$_nhoTheoGara[$khoa] = array_keys($ra);
+        }
+        return self::$_nhoTheoGara[$khoa];
+    }
+
+    /**
+     * Câu SELECT `part_id` của từng loại chứng từ / kho THUỘC một công ty
+     * (một dấu `?` = id công ty). Mỗi câu chạy riêng chứ không UNION cả mười
+     * câu: bảng nào thiếu (CSDL cũ) thì chỉ bỏ câu đó, không đổ cả hàm.
+     *
+     * @param bool $kemKho true = kèm tồn kho + thẻ kho (không chỉ chứng từ)
+     */
+    private function cauHangCuaCongTy($kemKho){
+        $ds = [
+            'SELECT i.`part_id` FROM `quotation_items` i JOIN `quotations` h ON h.`id` = i.`quotation_id` WHERE h.`garage_id` = ?',
+            'SELECT i.`part_id` FROM `sales_invoice_items` i JOIN `sales_invoices` h ON h.`id` = i.`invoice_id` WHERE h.`garage_id` = ?',
+            'SELECT i.`part_id` FROM `purchase_order_items` i JOIN `purchase_orders` h ON h.`id` = i.`po_id` WHERE h.`garage_id` = ?',
+            'SELECT i.`part_id` FROM `goods_receipt_items` i JOIN `goods_receipts` h ON h.`id` = i.`receipt_id` WHERE h.`garage_id` = ?',
+            'SELECT i.`part_id` FROM `goods_issue_items` i JOIN `goods_issues` h ON h.`id` = i.`issue_id` WHERE h.`garage_id` = ?',
+            'SELECT i.`part_id` FROM `stock_take_items` i JOIN `stock_takes` h ON h.`id` = i.`take_id` WHERE h.`garage_id` = ?',
+            'SELECT i.`part_id` FROM `warehouse_transfer_items` i JOIN `warehouse_transfers` h ON h.`id` = i.`transfer_id` WHERE h.`garage_id` = ?',
+            'SELECT i.`part_id` FROM `order_items` i JOIN `orders` h ON h.`id` = i.`order_id` WHERE h.`garage_id` = ?',
+            'SELECT h.`part_id` FROM `warranty_requests` h WHERE h.`garage_id` = ? AND h.`part_id` IS NOT NULL',
+        ];
+        if ($kemKho){
+            $ds[] = 'SELECT s.`part_id` FROM `stocks` s JOIN `warehouses` w ON w.`id` = s.`warehouse_id` WHERE w.`garage_id` = ?';
+            $ds[] = 'SELECT s.`part_id` FROM `stock_cards` s JOIN `warehouses` w ON w.`id` = s.`warehouse_id` WHERE w.`garage_id` = ?';
+        }
+        return $ds;
+    }
+
+    /**
+     * Thêm vào danh sách ô chọn ($ds, dạng theoNguon / choGara) những mặt hàng
+     * ĐANG NẰM TRÊN PHIẾU mà danh sách chưa có.
+     *
+     * Màn Sửa phiếu dựng ô chọn từ danh sách hàng; dòng nào trỏ vào mặt hàng
+     * không có trong đó thì ô chọn trống, bấm Lưu là mất dòng mà không có lỗi
+     * nào báo. Gặp ngay khi công ty TẮT dùng chung: hàng kho tổng biến khỏi ô
+     * chọn nhưng vẫn nằm trên phiếu nháp cũ. Chỉ đọc qua locKhoTongVaGara()
+     * nên không thể kéo hàng riêng của công ty khác vào.
+     */
+    public function kemHangCuaPhieu(array $ds, array $partIds){
+        $co = [];
+        foreach ($ds as $r) $co[(int) $r['id']] = true;
+        $thieu = [];
+        foreach ($partIds as $pid){
+            $pid = (int) $pid;
+            if ($pid > 0 && !isset($co[$pid])) $thieu[$pid] = $pid;
+        }
+        if (empty($thieu)) return $ds;
+
+        $rows = $this->locKhoTongVaGara(
+            $this->table($this->_table)
+                 ->select('`parts`.`id`, `parts`.`code`, `parts`.`name`, `parts`.`item_type`, '
+                        . '`parts`.`price`, `parts`.`sale_price`, `parts`.`price` AS `gia_tong`, '
+                        . '`parts`.`vat_in`, `parts`.`vat_out`, NULL AS `gia_rieng`, '
+                        . '(`parts`.`garage_id` IS NOT NULL) AS `hang_rieng`, `part_units`.`name` AS `unit_name`')
+                 ->leftJoinOn('part_units', 'parts.unit_id', 'part_units.id')
+                 ->whereIn('parts.id', array_values($thieu))
+        )->get();
+        if (empty($rows)) return $ds;
+
+        $imgs = $this->primaryImageMap();
+        foreach ($rows as $r){
+            $r['image'] = isset($imgs[(int) $r['id']]) ? $imgs[(int) $r['id']] : '';
+            $ds[] = $r;
+        }
+        usort($ds, function($a, $b){ return strcmp(mb_strtolower($a['name']), mb_strtolower($b['name'])); });
+        return $ds;
+    }
+
+    /**
+     * Số liệu để CẢNH BÁO trước khi tắt dùng chung cho công ty $garaId:
+     *
+     *   chung_tu   số mặt hàng kho tổng đang nằm trên chứng từ của công ty
+     *   ton_kho    số mặt hàng kho tổng công ty đang còn tồn (> 0)
+     *   da_chon    số mặt hàng kho tổng đã chọn ở Danh mục của công ty
+     *   xep_chung  số hàng RIÊNG của công ty đang xếp vào danh mục / thương
+     *              hiệu / hãng / xuất xứ / đơn vị tính / thông số của Tân Phát
+     *
+     * Đọc thẳng theo $garaId (người hỏi là Tân Phát, đứng ở màn Quản lý công ty).
+     */
+    public function thongKeTruocKhiTat($garaId){
+        $g  = (int) $garaId;
+        $ra = ['chung_tu' => 0, 'ton_kho' => 0, 'da_chon' => 0, 'xep_chung' => 0];
+        if ($g <= 0) return $ra;
+
+        $tren = [];
+        foreach ($this->cauHangCuaCongTy(false) as $cau){
+            try {
+                foreach ((array) $this->getRaw('SELECT DISTINCT x.`part_id` FROM (' . $cau . ') x
+                                                  JOIN `parts` p ON p.`id` = x.`part_id` AND p.`garage_id` IS NULL', [$g]) as $r){
+                    $tren[(int) $r['part_id']] = true;
+                }
+            } catch (\Throwable $e){ /* bảng chưa có ở CSDL cũ — bỏ qua */ }
+        }
+        $ra['chung_tu'] = count($tren);
+
+        $dem = function($sql, $b){
+            try { $r = $this->firstRaw($sql, $b); } catch (\Throwable $e){ return 0; }
+            return !empty($r['c']) ? (int) $r['c'] : 0;
+        };
+        $ra['ton_kho'] = $dem('SELECT COUNT(*) AS c FROM (
+                                 SELECT s.`part_id` FROM `stocks` s
+                                   JOIN `warehouses` w ON w.`id` = s.`warehouse_id`
+                                   JOIN `parts` p ON p.`id` = s.`part_id` AND p.`garage_id` IS NULL
+                                  WHERE w.`garage_id` = ?
+                                  GROUP BY s.`part_id` HAVING SUM(s.`quantity`) > 0) t', [$g]);
+        $ra['da_chon'] = $dem('SELECT COUNT(*) AS c FROM `garage_part_prices` gpp
+                                 JOIN `parts` p ON p.`id` = gpp.`part_id` AND p.`garage_id` IS NULL
+                                WHERE gpp.`garage_id` = ? AND gpp.`status` = 1', [$g]);
+        $ra['xep_chung'] = $dem('SELECT COUNT(*) AS c FROM `parts` p
+                                   LEFT JOIN `part_categories` c ON c.`id` = p.`category_id`
+                                   LEFT JOIN `part_brands` b ON b.`id` = p.`brand_id`
+                                   LEFT JOIN `part_manufacturers` m ON m.`id` = p.`manufacturer_id`
+                                   LEFT JOIN `part_origins` o ON o.`id` = p.`origin_id`
+                                   LEFT JOIN `part_units` u ON u.`id` = p.`unit_id`
+                                  WHERE p.`garage_id` = ?
+                                    AND ((c.`id` IS NOT NULL AND c.`garage_id` IS NULL)
+                                      OR (b.`id` IS NOT NULL AND b.`garage_id` IS NULL)
+                                      OR (m.`id` IS NOT NULL AND m.`garage_id` IS NULL)
+                                      OR (o.`id` IS NOT NULL AND o.`garage_id` IS NULL)
+                                      OR (u.`id` IS NOT NULL AND u.`garage_id` IS NULL)
+                                      OR EXISTS (SELECT 1 FROM `part_attribute_values` v
+                                                   JOIN `part_attributes` a ON a.`id` = v.`attribute_id` AND a.`garage_id` IS NULL
+                                                  WHERE v.`part_id` = p.`id`))', [$g]);
+        return $ra;
+    }
+
+    /**
+     * Trong $ids, mặt hàng nào ĐANG LÊN WEBSITE của gian hàng đang mở (cùng
+     * luật chiHangLenWeb). Dùng để lọc "phụ kiện đi kèm" ở trang chi tiết: danh
+     * sách đó lưu theo id lúc khai hàng, không tự biết món nào gian hàng này
+     * không bán (công ty đã tắt dùng chung, hàng kho tổng chưa chọn làm).
+     * @return int[]
+     */
+    public function idLenWeb(array $ids){
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (empty($ids)) return [];
+        $q = $this->chiHangLenWeb($this->table($this->_table)->select('`parts`.`id`'))->whereIn('parts.id', $ids);
+        return array_map('intval', array_column((array) $q->get(), 'id'));
     }
 
     /**
@@ -958,13 +1199,31 @@ class PartsModel extends Model {
     public function choGara($chiHangCoKho = false){
         $map = [];
         foreach ($this->theoNguon(self::NGUON_TONG, 0, $chiHangCoKho) as $r) $map[(int) $r['id']] = $r;
-        $gid = (int) gara_hien_tai_id();
+        /* garaLoc() chứ không gara_hien_tai_id(): trên web hai cái là một, nhưng
+           garaLoc() còn tôn trọng Model::trongGara() — và theoNguon(NGUON_TONG)
+           ngay trên đã hỏi theo garaLoc(). Hai nửa của một danh sách phải nói
+           về cùng một công ty. */
+        $gid = (int) self::garaLoc();
         if ($gid > 0){
             foreach ($this->theoNguon(self::NGUON_GARA, $gid, $chiHangCoKho) as $r) $map[(int) $r['id']] = $r;
         }
         $ds = array_values($map);
         usort($ds, function($a, $b){ return strcmp(mb_strtolower($a['name']), mb_strtolower($b['name'])); });
         return $ds;
+    }
+
+    /**
+     * Ô chọn hàng của BÁO CÁO KHO (Thẻ kho, Biến động tồn) — xem lịch sử, không
+     * lập phiếu mới.
+     *
+     * Như choGara(true), nhưng công ty đã TẮT dùng chung vẫn chọn được những
+     * món kho tổng đã đi qua kho / chứng từ của nó: đó là lịch sử nhập xuất của
+     * chính công ty, Tồn kho vẫn liệt kê, giấu khỏi đây là có tồn mà không mở
+     * được thẻ kho.
+     */
+    public function choBaoCaoKho(){
+        $ds = $this->choGara(true);
+        return $this->anHangTong() > 0 ? $this->kemHangCuaPhieu($ds, $this->hangTongDaDung()) : $ds;
     }
 
     /**

@@ -139,6 +139,9 @@ class Goodsissues extends Controller {
         $this->__data['content']['page_name'] = 'Phiếu ' . $item['issue_no'];
         $this->__data['content']['item']      = $item;
         $this->__data['content']['items']     = $items;
+        // Hàng đang nằm trên phiếu luôn có trong ô chọn (công ty tắt dùng chung vẫn sửa được phiếu cũ)
+        $this->__data['content']['parts'] = $this->__part->kemHangCuaPhieu(
+            $this->__data['content']['parts'], array_column($items, 'part_id'));
         $this->__data['content']['stockMap']  = $stockMap;
         $this->__data['content']['voucher']   = null;
         /* Phiếu lập từ đơn bán: nói ra đơn nào + phần còn lại của đơn (không

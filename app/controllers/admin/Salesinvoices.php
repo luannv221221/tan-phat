@@ -288,6 +288,9 @@ class Salesinvoices extends Controller {
         $this->__data['content']['page_name'] = 'Hoá đơn ' . $item['invoice_no'];
         $this->__data['content']['item']      = $item;
         $this->__data['content']['items']     = $this->__itemModel->getByInvoice($id);
+        // Hàng đang nằm trên phiếu luôn có trong ô chọn (công ty tắt dùng chung vẫn sửa được phiếu cũ)
+        $this->__data['content']['parts'] = $this->__part->kemHangCuaPhieu(
+            $this->__data['content']['parts'], array_column($this->__data['content']['items'], 'part_id'));
         $this->__data['content']['voucher']   = null;
         $this->__data['content']['eiDefaults'] = [
             'serial' => $this->__settings->val('einvoice_serial', 'K' . date('y') . 'TTP'),

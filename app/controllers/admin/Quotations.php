@@ -294,6 +294,10 @@ class Quotations extends Controller {
         $this->__data['content']['page_name'] = 'Đơn bán ' . $item['quote_no'];
         $this->__data['content']['item']      = $item;
         $this->__data['content']['items']     = $this->__itemModel->getByQuotation($id);
+        /* Hàng đang nằm trên phiếu luôn có trong ô chọn — công ty đã tắt "dùng
+           chung dữ liệu từ tổng" mở phiếu cũ có hàng kho tổng ra vẫn còn dòng. */
+        $this->__data['content']['parts'] = $this->__part->kemHangCuaPhieu(
+            $this->__data['content']['parts'], array_column($this->__data['content']['items'], 'part_id'));
         /* Hoá đơn đã sinh ra từ phiếu này (nếu có) — nút "Chuyển" đổi thành
            đường dẫn sang hoá đơn đó. */
         $this->__data['content']['hoaDon']    = $this->__invoice->theoBaoGia($id);

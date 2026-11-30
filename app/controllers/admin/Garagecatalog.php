@@ -68,6 +68,11 @@ class Garagecatalog extends Controller {
            rong — PartsModel::theoNguon() tra rong cho gara tong, nen de nguyen
            thi man hinh noi "0 mat hang" trong khi kho tong co du 18 mon. */
         $c['laKhoTong'] = la_gara_tong();
+        /* Công ty đã TẮT "Cho dùng chung dữ liệu từ tổng" (000125): khối "Chọn
+           mặt hàng từ kho tổng" thay bằng một câu nói rõ vì sao — theoNguon()
+           đã trả rỗng cho nó, để nguyên thì màn hình nói "Danh mục tổng chưa có
+           mặt hàng nào", sai sự thật. */
+        $c['tatDungChung'] = !$c['laKhoTong'] && $gid > 0 && !$this->__gara->dangDungChungTong($gid);
 
         // Danh mục gara đang có (hàng riêng + hàng tổng đã chọn), giá đã tính sẵn
         $c['dsDanhMuc']    = $gid > 0 ? $this->__part->theoNguon(PartsModel::NGUON_GARA, $gid) : [];
@@ -98,6 +103,14 @@ class Garagecatalog extends Controller {
             $this->__response->redirect('admin/' . $this->routeBase); return;
         }
         $gid = (int) $gara['id'];
+
+        /* Mọi dòng ở form này là hàng KHO TỔNG — công ty đã tắt dùng chung thì
+           không chọn / đặt giá được nữa (form đã ẩn; chặn cả POST gửi tay). */
+        if (!$this->__gara->dangDungChungTong($gid)){
+            Session::flash('msgError', $gara['name'] . ' không dùng chung dữ liệu từ tổng nên không chọn được hàng của kho tổng. '
+                                     . 'Muốn chọn lại thì nhờ công ty tổng bật "Cho dùng chung dữ liệu từ tổng" ở Quản lý công ty.');
+            $this->__response->redirect('admin/' . $this->routeBase); return;
+        }
 
         $f      = $this->__request->getFields();
         $coMat  = isset($f['co_mat']) && is_array($f['co_mat']) ? $f['co_mat'] : [];
