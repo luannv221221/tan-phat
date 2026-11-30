@@ -422,6 +422,170 @@
 })();
 
 /* ============================================================
+ * THANH TRƯỢT NGANG Ở ĐẦU BẢNG — ĐI THEO KHI CUỘN TRANG
+ *
+ * Khách 30/11/2026, ảnh màn Tồn kho trên máy tính: bảng rộng hơn khung, cột
+ * bên phải bị cắt ("Kho", "Tồ…"). Thanh cuộn ngang của `.table-responsive`
+ * chỉ nằm ở ĐÁY bảng — danh sách dài thì phải cuộn hết xuống cuối mới trượt
+ * ngang được, rồi lại cuộn lên tìm dòng đang xem. "Thanh trượt ở top khó
+ * dùng, ghim lên trên."
+ *
+ * Trước đó CHƯA có thanh trượt trên nào (đã tìm khắp app/ và public/assets).
+ *
+ * Cách làm: một thanh mảnh nằm NGAY TRÊN bảng (anh em liền trước khung, không
+ * nằm trong vùng cuộn), `position: sticky` để khi cuộn trang xuống nó dính lại
+ * ngay dưới thanh trên cùng, tới hết bảng thì trôi đi theo bảng. Kéo thanh thì
+ * bảng trượt; vuốt bảng hay kéo thanh dưới đáy thì nút của thanh này chạy theo.
+ * Bảng vừa khung thì thanh ẩn hẳn.
+ *
+ * THANH TỰ VẼ (rãnh + nút), không mượn thanh cuộn của trình duyệt: Mac / điện
+ * thoại để thanh cuộn ở chế độ "chỉ hiện khi đang cuộn", tức là một thanh cuộn
+ * thật đặt trên đầu bảng sẽ TÀNG HÌNH cho tới khi người ta đã cuộn được — đúng
+ * cái người ta không biết để mà làm. Pointer Events gom chuột lẫn ngón tay.
+ *
+ * KHÔNG PHẢI CỘT GHIM. Khách đã bác cột ghim (13/11, che chữ) và thẻ xếp dọc —
+ * xem khối ngay trên. Thanh này nằm trên đầu bảng, không đè lên ô dữ liệu nào;
+ * khi dính lại lúc cuộn thì các dòng chỉ trôi qua bên dưới nó như dưới thanh
+ * trên cùng. Gắn theo `.table-responsive` nên màn viết sau tự có.
+ * ============================================================ */
+(function () {
+    'use strict';
+
+    /* Thanh trên cùng (.adm-topbar) là sticky top:0 trong khung chính. Đo THẬT
+       chứ không đoán 58px: chiều cao đổi theo khổ màn và theo mấy dòng nhắc có
+       thể chen vào thanh đó. Không sticky / fixed thì nó trôi đi khi cuộn, thanh
+       trượt dính sát mép trên là đúng. */
+    function doThanhTren(){
+        var tb = document.querySelector('.adm-topbar');
+        var cao = 0;
+        if (tb) {
+            var cs = window.getComputedStyle(tb);
+            if (cs.position === 'sticky' || cs.position === 'fixed') {
+                cao = Math.round(tb.getBoundingClientRect().height + (parseFloat(cs.top) || 0));
+            }
+        }
+        document.documentElement.style.setProperty('--truot-top', cao + 'px');
+    }
+
+    /* Đổi cỡ không chỉ lúc tải trang: bảng nạp thêm dòng, tab đang ẩn được mở
+       ra (khung rộng 0 -> rộng thật), menu trái thu gọn / mở ra. Cả khung lẫn
+       bảng đều mang __thanhTruot trỏ về cùng một thanh. */
+    var roi = window.ResizeObserver ? new ResizeObserver(function (ds) {
+        ds.forEach(function (d) {
+            if (d.target.__thanhTruot) d.target.__thanhTruot.capNhat();
+        });
+    }) : null;
+
+    function taoThanh(khung){
+        var thanh = document.createElement('div');
+        thanh.className = 'thanh-truot-tren';
+        thanh.hidden = true;
+        /* Bản sao của thanh cuộn dưới đáy (vẫn còn đó) — trình đọc màn hình đọc
+           bảng như cũ, không cần nghe thêm một điều khiển trùng. */
+        thanh.setAttribute('aria-hidden', 'true');
+        thanh.title = 'Kéo sang ngang để xem các cột bị khuất';
+        /* thanh (dải nền, dính lại khi cuộn, vùng bấm rộng) > ray (rãnh) > nut.
+           Mọi phép tính lấy theo RÃNH, không theo dải: dải có lề hai bên. */
+        var ray = document.createElement('div');
+        ray.className = 'thanh-truot-tren__ray';
+        var nut = document.createElement('div');
+        nut.className = 'thanh-truot-tren__nut';
+        ray.appendChild(nut);
+        thanh.appendChild(ray);
+        khung.parentNode.insertBefore(thanh, khung);
+
+        var k = { khung: khung, thanh: thanh, nut: nut, tran: 0, conLai: 0, nutRong: 0 };
+
+        k.capNhat = function () {
+            var tran = khung.scrollWidth - khung.clientWidth;
+            /* 4px: sai số làm tròn — giống dòng gợi ý ở khối trên */
+            var can = khung.scrollWidth - khung.clientWidth > 4 && khung.clientWidth > 0;
+            if (thanh.hidden === can) thanh.hidden = !can;
+            if (!can) return;
+            var rong = ray.clientWidth;
+            var nutRong = Math.max(40, Math.round(rong * khung.clientWidth / khung.scrollWidth));
+            k.tran = tran;
+            k.nutRong = Math.min(nutRong, rong);
+            k.conLai = Math.max(0, rong - k.nutRong);
+            nut.style.width = k.nutRong + 'px';
+            var x = tran > 0 ? Math.round(k.conLai * khung.scrollLeft / tran) : 0;
+            nut.style.transform = 'translateX(' + x + 'px)';
+        };
+
+        /* Bảng trượt bằng bất cứ đường nào (vuốt tay, thanh dưới đáy, Shift +
+           lăn chuột, chính thanh này) -> nút chạy theo. */
+        var hen = 0;
+        khung.addEventListener('scroll', function () {
+            if (hen) return;
+            hen = window.requestAnimationFrame(function () { hen = 0; k.capNhat(); });
+        }, { passive: true });
+
+        /* KÉO: bấm vào nút thì kéo từ chỗ đang đứng; bấm vào rãnh thì nút nhảy
+           tới giữa chỗ bấm rồi kéo tiếp luôn, không phải nhấc tay bấm lại. */
+        thanh.addEventListener('pointerdown', function (e) {
+            if (e.button !== 0) return;          // chuột phải / giữa: để yên
+            if (k.conLai <= 0) return;
+            var r = ray.getBoundingClientRect();
+            if (e.target !== nut) {
+                var x = e.clientX - r.left - k.nutRong / 2;
+                khung.scrollLeft = Math.max(0, Math.min(k.tran, x / k.conLai * k.tran));
+            }
+            var gocX = e.clientX;
+            var gocCuon = khung.scrollLeft;
+            var heSo = k.tran / k.conLai;        // 1px trên rãnh = bao nhiêu px của bảng
+            try { thanh.setPointerCapture(e.pointerId); } catch (loi) {}
+            thanh.classList.add('dang-keo');
+
+            function keo(ev){
+                khung.scrollLeft = gocCuon + (ev.clientX - gocX) * heSo;
+            }
+            function tha(){
+                thanh.classList.remove('dang-keo');
+                thanh.removeEventListener('pointermove', keo);
+                thanh.removeEventListener('pointerup', tha);
+                thanh.removeEventListener('pointercancel', tha);
+            }
+            thanh.addEventListener('pointermove', keo);
+            thanh.addEventListener('pointerup', tha);
+            /* pointercancel: trên điện thoại người ta vuốt DỌC qua thanh để cuộn
+               trang — trình duyệt giành lấy cử chỉ đó (touch-action: pan-y), thả
+               thanh ra chứ đừng để nó kẹt ở trạng thái đang kéo. */
+            thanh.addEventListener('pointercancel', tha);
+            e.preventDefault();                  // chuột: không bôi đen chữ khi kéo
+        });
+
+        /* Bàn di chuột vuốt ngang / Shift + lăn chuột ngay trên thanh. Lăn dọc
+           thường thì để trang cuộn như mọi nơi khác. */
+        thanh.addEventListener('wheel', function (e) {
+            var d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : (e.shiftKey ? e.deltaY : 0);
+            if (!d) return;
+            khung.scrollLeft += d;
+            e.preventDefault();
+        }, { passive: false });
+
+        khung.__thanhTruot = k;
+        if (roi) {
+            roi.observe(khung);
+            var bang = khung.querySelector('table');
+            if (bang) { bang.__thanhTruot = k; roi.observe(bang); }
+        }
+        return k;
+    }
+
+    function gan(){
+        doThanhTren();
+        document.querySelectorAll('.table-responsive').forEach(function (khung) {
+            if (!khung.querySelector('table') || !khung.parentNode) return;
+            (khung.__thanhTruot || taoThanh(khung)).capNhat();
+        });
+    }
+
+    document.addEventListener('DOMContentLoaded', gan);
+    window.addEventListener('load', gan);
+    window.addEventListener('resize', gan);
+})();
+
+/* ============================================================
  * NÚT TĂNG / GIẢM SỐ LƯỢNG TRÊN ĐIỆN THOẠI
  *
  * Khách 13/11/2026: "Bán hàng (Số lượng) ==> thiếu số tăng giảm ở mobile".

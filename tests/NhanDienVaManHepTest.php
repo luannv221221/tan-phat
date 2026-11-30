@@ -423,10 +423,10 @@ ok(preg_match('~list\.style\.bottom\s*=\s*\(~', $js) === 1,
 /* MOT bo lang nghe cho CA TRANG, khong phai moi o mot bo: phieu hai chuc dong
    la hai chuc o chon, gan listener cuon cho tung o thi moi lan cuon chay hai
    chuc ham ma muoi chin cai dang dong. */
-/* Khong dem bo nghe cuon cua DONG GOI Y vuot ngang (`capNhat(khung)`): do la bo
-   gan theo tung khung bang, chi chay khi nguoi dung vuot bang do, khong phai bo
-   cua ca trang chay moi lan cuon. */
-ok(substr_count($js, "addEventListener('scroll'") - substr_count($js, "addEventListener('scroll', function () { capNhat(khung)") === 1,
+/* Khong dem bo nghe cuon gan theo TUNG KHUNG BANG (`khung.addEventListener`):
+   dong goi y vuot ngang va thanh truot o dau bang (30/11/2026) — chung chi chay
+   khi nguoi dung vuot chinh bang do, khong phai bo cua ca trang chay moi lan cuon. */
+ok(substr_count($js, "addEventListener('scroll'") - substr_count($js, "khung.addEventListener('scroll'") === 1,
    'Chi MOT bo lang nghe cuon cho ca trang',
    'Dang co ' . substr_count($js, "addEventListener('scroll'") . ' bo');
 
@@ -518,6 +518,58 @@ ok(strpos($js, 'passive: true') !== false, 'Nghe su kien cuon o che do passive (
 ok(preg_match('~\.goi-y-truot\s*\{\s*display:\s*none~', $css) === 1, 'CSS: goi y mac dinh AN (man rong khong thay)');
 ok(preg_match('~@media \s*\(max-width:\s*767\.98px\)[^}]*?\{(?:[^{}]|\{[^{}]*\})*?\.goi-y-truot:not\(\[hidden\]\)\s*\{[^}]*display:\s*block~s', $css) === 1,
    'CSS: goi y chi HIEN o man hep, va ton trong thuoc tinh hidden cua JS');
+
+// ===========================================================================
+section('Thanh truot ngang GHIM O DAU bang (khach bao 30/11/2026)');
+
+/* Khach chup man Ton kho tren may tinh: bang rong hon khung, cot ben phai bi cat
+   ("Kho", "Tồ…"). Thanh cuon ngang cua `.table-responsive` chi nam o DAY bang —
+   danh sach dai thi phai cuon het xuong cuoi moi truot ngang duoc. Khach: "thanh
+   truot o top kho dung, ghim len tren".
+
+   Chua tung co thanh truot tren nao (da tim: khong co top-scroll / double-scroll
+   nao trong app/ va public/assets). Lam MOT LAN o admin.js cho moi
+   `.table-responsive`, cung tinh than dong goi y o tren: man viet sau tu co.
+
+   La THANH CUON, khong phai cot ghim: no nam TREN bang, khong de len o du lieu
+   nao — dung luat khach da chot 13/11 (khong ghim cot, khong the xep doc). */
+$pTruot = strpos($js, 'THANH TRƯỢT NGANG Ở ĐẦU BẢNG');
+ok($pTruot !== false, 'admin.js co khoi thanh truot ngang o dau bang');
+$jsTruot = $pTruot !== false ? substr($js, $pTruot, 9000) : '';
+
+ok(strpos($jsTruot, "querySelectorAll('.table-responsive')") !== false,
+   'Gan theo khung `.table-responsive` — khong sua tung view');
+ok(strpos($jsTruot, "'thanh-truot-tren'") !== false, 'Tao phan tu `.thanh-truot-tren`');
+ok(preg_match('~insertBefore\(\s*thanh\s*,\s*khung\s*\)~', $jsTruot) === 1,
+   'Chen thanh TRUOC khung bang (nam tren dau bang, khong nam trong vung cuon)',
+   'Dat trong khung thi thanh truot ngang theo bang va khong dinh lai duoc khi cuon trang');
+ok(preg_match('~scrollWidth\s*-\s*khung\.clientWidth~', $jsTruot) === 1
+   && preg_match('~thanh\.hidden\s*=~', $jsTruot) === 1,
+   'Chi hien khi bang THAT SU rong hon khung, vua thi an');
+/* Dong bo HAI CHIEU: keo thanh -> bang chay; vuot bang (hoac keo thanh day) -> thanh chay. */
+ok(preg_match('~khung\.scrollLeft\s*=~', $jsTruot) === 1, 'Keo thanh tren -> bang truot theo');
+ok(preg_match('~khung\.addEventListener\(\s*\'scroll\'~', $jsTruot) === 1,
+   'Bang truot (vuot tay, thanh duoi) -> nut cua thanh tren chay theo');
+/* Chuot + cham: Pointer Events gom ca hai; capture de keo ra ngoai thanh van an. */
+ok(strpos($jsTruot, "'pointerdown'") !== false && strpos($jsTruot, 'setPointerCapture') !== false,
+   'Keo duoc bang chuot lan ngon tay (Pointer Events + setPointerCapture)');
+ok(strpos($jsTruot, "'pointercancel'") !== false, 'Xu ly pointercancel (trinh duyet gianh cu chi cuon doc)');
+/* Ghim ngay DUOI thanh tren cung — do that, khong doan 58px. */
+ok(strpos($jsTruot, ".adm-topbar") !== false && strpos($jsTruot, 'getBoundingClientRect') !== false,
+   'Do chieu cao that cua thanh tren cung');
+ok(strpos($jsTruot, "'--truot-top'") !== false, 'Ghi do cao do duoc vao bien CSS --truot-top');
+ok(strpos($jsTruot, 'ResizeObserver') !== false,
+   'Theo doi doi co bang / khung (bang nap them dong, tab an hien) chu khong chi luc tai trang');
+
+ok(preg_match('~\.thanh-truot-tren\s*\{[^}]*position:\s*sticky~', $css) === 1,
+   'CSS: thanh truot dinh lai khi cuon trang (position: sticky)');
+ok(preg_match('~\.thanh-truot-tren\s*\{[^}]*top:\s*var\(--truot-top~', $css) === 1,
+   'CSS: dinh ngay duoi thanh tren cung (top: var(--truot-top))');
+ok(preg_match('~\.thanh-truot-tren\s*\{[^}]*touch-action:\s*pan-y~', $css) === 1,
+   'CSS: vuot ngang tren thanh la keo thanh, vuot doc van cuon trang (touch-action: pan-y)');
+ok(preg_match('~\.thanh-truot-tren\[hidden\]\s*\{[^}]*display:\s*none~', $css) === 1,
+   'CSS: ton trong thuoc tinh hidden (bang vua khung thi khong thay gi)');
+ok(preg_match('~@media print\s*\{[^}]*\.thanh-truot-tren~s', $css) === 1, 'CSS: khong in thanh truot ra giay');
 
 // ===========================================================================
 section('Nut tang / giam so luong tren dien thoai (khach bao 13/11/2026)');

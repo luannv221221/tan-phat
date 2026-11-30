@@ -1187,3 +1187,62 @@ details.dang-co[open] > summary::before { transform: rotate(90deg); }
 details.dang-co > summary:hover { text-decoration: underline; }
 details.dang-co > ul { margin: 4px 0 0; padding-left: 1.1em; }
 details.dang-co > ul > li { line-height: 1.6; }
+
+/* ==========================================================================
+   20. THANH TRƯỢT NGANG Ở ĐẦU BẢNG (admin.js gắn trước mọi .table-responsive)
+   ========================================================================== */
+.thanh-truot-tren {
+    /* Khách 30/11/2026, màn Tồn kho: thanh cuộn ngang chỉ có ở ĐÁY bảng, danh
+       sách dài thì phải cuộn hết xuống mới trượt ngang được — "ghim lên trên".
+
+       Một dải mảnh nằm ngay trên bảng; cuộn trang xuống thì dính lại ngay dưới
+       thanh trên cùng (--truot-top do admin.js đo thật), hết bảng thì trôi đi
+       theo bảng. Không phải cột ghim: không đè lên ô dữ liệu nào (luật khách
+       chốt 13/11). Bảng vừa khung thì JS đặt `hidden`, không thấy gì.
+
+       Chú thích này nằm TRONG khối luật chứ không ở trên đầu: test chặn cột
+       ghim (NhanDienVaManHepTest) dò tên ô bảng đứng trước dấu mở khối của một
+       luật sticky, mà rất nhiều chữ tiếng Việt bắt đầu đúng bằng hai chữ cái đó. */
+    position: sticky;
+    top: var(--truot-top, 58px);
+    z-index: 5;
+    padding: 5px 10px;
+    background: var(--bg-surface);
+    box-shadow: 0 1px 0 var(--border);
+    cursor: pointer;
+    /* Vuốt NGANG trên dải = kéo thanh (JS nhận); vuốt DỌC = cuộn trang như thường */
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+.thanh-truot-tren[hidden] { display: none; }
+.thanh-truot-tren__ray {
+    position: relative;
+    height: 10px;
+    border-radius: 5px;
+    background: #e5e7eb;
+}
+.thanh-truot-tren__nut {
+    position: absolute;
+    top: 0;
+    left: 0;
+    height: 100%;
+    min-width: 40px;
+    border-radius: 5px;
+    background: #9ca3af;
+    cursor: grab;
+    transition: background-color .15s;
+}
+.thanh-truot-tren:hover .thanh-truot-tren__nut { background: #6b7280; }
+.thanh-truot-tren.dang-keo .thanh-truot-tren__nut { background: var(--brand-blue); cursor: grabbing; }
+/* Ngón tay cần vùng bấm to hơn con trỏ chuột */
+@media (pointer: coarse) {
+    .thanh-truot-tren { padding: 6px 10px; }
+    .thanh-truot-tren__ray { height: 14px; border-radius: 7px; }
+    .thanh-truot-tren__nut { border-radius: 7px; }
+}
+
+@media print {
+    .thanh-truot-tren,
+    .goi-y-truot { display: none !important; }
+}
