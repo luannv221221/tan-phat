@@ -44,7 +44,7 @@ ok(strpos($v, 'GOC_ADMIN') !== false,
 ok(strpos($v, 'xoaHet: xoaHet') !== false && strpos($v, 'napLai: napLaiTatCa') !== false,
    'taoBang mo ra xoaHet + napLai cho nut chep dung');
 
-ok(strpos($v, 'THAY TOAN BO') !== false,
+ok(mb_strpos($v, 'THAY TOÀN BỘ') !== false,   // 30/11/2026: chuỗi có dấu (đổi tên đơn bán)
    'Hoi truoc khi thay sach dong dang co',
    'Chep la ghi de toan bo — bam nham ma mat het thi rat kho chiu');
 

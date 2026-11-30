@@ -20,7 +20,7 @@ $badge = ['draft' => 'secondary', 'sent' => 'info', 'accepted' => 'success', 're
         <h3 class="card-title"><i class="fas fa-file-invoice-dollar mr-2"></i>{{$page_name}}</h3>
         <div class="card-tools">
             @if (route('admin/'.$routeBase.'/add'))
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/add'}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Lập báo giá</a>
+            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/add'}}" class="btn btn-primary btn-sm"><i class="fas fa-plus mr-1"></i> Lập đơn bán</a>
             @endif
         </div>
     </div>
@@ -55,7 +55,7 @@ $badge = ['draft' => 'secondary', 'sent' => 'info', 'accepted' => 'success', 're
         <table class="table table-hover text-nowrap mb-0">
             <thead>
                 <tr>
-                    <th style="width:130px">Số báo giá</th>
+                    <th style="width:130px">Số đơn bán</th>
                     <th style="width:110px">Ngày</th>
                     <th>Khách hàng</th>
                     <th style="width:15%" class="text-right">Tổng tiền</th>
@@ -97,7 +97,7 @@ $badge = ['draft' => 'secondary', 'sent' => 'info', 'accepted' => 'success', 're
                         <code><?php echo e($hd['invoice_no']); ?></code>
                         <?php endif; ?>
                     <?php elseif ($duocChuyen): ?>
-                        <a href="<?php echo e($urlChuyen); ?>" onclick="return confirm('Tạo hoá đơn bán (nháp) từ báo giá <?php echo e($item['quote_no']); ?>?')" class="btn btn-outline-primary btn-sm" title="Chuyển thành hoá đơn"><i class="fas fa-file-export mr-1"></i> Chuyển</a>
+                        <a href="<?php echo e($urlChuyen); ?>" onclick="return confirm('Tạo hoá đơn bán (nháp) từ đơn bán <?php echo e($item['quote_no']); ?>?')" class="btn btn-outline-primary btn-sm" title="Chuyển thành hoá đơn"><i class="fas fa-file-export mr-1"></i> Chuyển</a>
                     <?php else: ?>
                         <span class="text-muted">—</span>
                     <?php endif; ?>
@@ -110,7 +110,7 @@ $badge = ['draft' => 'secondary', 'sent' => 'info', 'accepted' => 'success', 're
                 </tr>
                 @endforeach
             @else
-                <tr><td colspan="7" class="text-center text-muted py-4"><i class="fas fa-inbox fa-2x d-block mb-2"></i> Chưa có báo giá nào</td></tr>
+                <tr><td colspan="7" class="text-center text-muted py-4"><i class="fas fa-inbox fa-2x d-block mb-2"></i> Chưa có đơn bán nào</td></tr>
             @endif
             </tbody>
         </table>

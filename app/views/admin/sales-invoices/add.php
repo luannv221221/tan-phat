@@ -258,7 +258,7 @@ $tabs = [
             <a class="nav-link active" href="#" data-tu="hoadon"><i class="fas fa-file-invoice mr-1"></i>Hoá đơn cũ</a>
         </li>
         <li class="nav-item">
-            <a class="nav-link" href="#" data-tu="baogia"><i class="fas fa-file-invoice-dollar mr-1"></i>Báo giá</a>
+            <a class="nav-link" href="#" data-tu="baogia"><i class="fas fa-file-invoice-dollar mr-1"></i>Đơn bán</a>
         </li>
     </ul>
 
@@ -452,7 +452,7 @@ $tabs = [
         /* CHỌN TRÙNG MỘT MẶT HÀNG -> CỘNG VÀO SỐ LƯỢNG DÒNG ĐÃ CÓ, KHÔNG ĐẺ DÒNG THỨ HAI.
 
            Khách 13/11/2026 nói về Đơn mua ("chọn 2 sản phẩm giống nhau phải tăng số
-           lượng đấy chứ lại thành 2 dòng"), anh chốt làm luôn cho báo giá / hoá đơn.
+           lượng đấy chứ lại thành 2 dòng"), anh chốt làm luôn cho đơn bán / hoá đơn.
 
            Dòng vừa chọn (tr) là dòng BỊ GỘP: số lượng của nó cộng vào dòng cũ rồi nó
            biến mất. Giá, chiết khấu, ghi chú giữ của dòng cũ — người dùng đã chỉnh chúng
@@ -705,8 +705,8 @@ $tabs = [
     /* ==================================================================
        CHÉP DÒNG HÀNG TỪ CHỨNG TỪ CŨ
 
-       Khác bản ở màn Báo giá ở hai điểm:
-         1. Chép được từ HAI nguồn — hoá đơn cũ và báo giá
+       Khác bản ở màn Đơn bán ở hai điểm:
+         1. Chép được từ HAI nguồn — hoá đơn cũ và đơn bán
          2. Có kiểm TỒN KHO: hoá đơn trừ tồn, nên phải nói ngay mặt hàng nào
             không đủ hàng ở kho đang chọn. Chép xong mới phát hiện lúc ghi sổ
             là quá muộn — người lập đã in phiếu đưa khách rồi.
@@ -731,7 +731,7 @@ $tabs = [
                 .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
         }
         function tien(n){ return (n || 0).toLocaleString('vi-VN') + ' đ'; }
-        function nhanNguon(){ return nguon === 'baogia' ? 'báo giá' : 'hoá đơn'; }
+        function nhanNguon(){ return nguon === 'baogia' ? 'đơn bán' : 'hoá đơn'; }
 
         function mo(){
             phu.style.display = 'block';

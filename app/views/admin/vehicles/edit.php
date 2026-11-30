@@ -86,7 +86,7 @@ $soPhieu = count((array) $phieuDs);
     <div class="card-body">
         <div class="row">
             <div class="col-md-4">
-                <h6 class="text-muted">Báo giá</h6>
+                <h6 class="text-muted">Đơn bán</h6>
                 @if (!empty($chungTu['quotations']))
                 <ul class="list-unstyled mb-0">
                     @foreach ($chungTu['quotations'] as $x)

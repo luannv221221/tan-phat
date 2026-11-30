@@ -84,7 +84,7 @@ $gt = function($k, $mac = '') use ($old, $item){
                            <?php echo $gt('status', 1) ? 'checked' : ''; ?>>
                     <label class="custom-control-label" for="status">Đang dùng</label>
                 </div>
-                <small class="form-text text-muted">Tắt thì không hiện ở ô chọn lúc lập báo giá.</small>
+                <small class="form-text text-muted">Tắt thì không hiện ở ô chọn lúc lập đơn bán.</small>
             </div>
         </div>
         <div class="card-footer">

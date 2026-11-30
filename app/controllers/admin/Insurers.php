@@ -109,7 +109,7 @@ class Insurers extends Controller {
         $n = $this->__model->demBaoGia($id);
         if ($n > 0){
             Session::flash('msgError', 'Không xoá được ' . $item['name'] . ': còn ' . $n
-                . ' báo giá đang gắn hãng này. Báo giá cũ phải giữ được tên hãng — '
+                . ' đơn bán đang gắn hãng này. Đơn bán cũ phải giữ được tên hãng — '
                 . 'tắt trạng thái thay vì xoá.');
             $this->__response->redirect('admin/' . $this->routeBase); return;
         }

@@ -129,6 +129,6 @@
 </div>
 <p class="text-muted small"><i class="fas fa-info-circle mr-1"></i>
     Hạn = mốc nào tới trước: ngày hoàn tất lần bảo trì cuối + {{$interval}} tháng, hoặc ngày xe ước chạm mốc km
-    (km lúc bảo trì + {{$__km($kmCfg)}} km). Tốc độ chạy ước từ các lần ghi số km của cùng biển số trên báo giá, hoá đơn, phiếu.
+    (km lúc bảo trì + {{$__km($kmCfg)}} km). Tốc độ chạy ước từ các lần ghi số km của cùng biển số trên đơn bán, hoá đơn, phiếu.
     Xe đã có phiếu bảo trì mới đang mở thì coi như đã hẹn, không cần nhắc. Chỉ phiếu <b>bảo trì</b> sinh lời nhắc — phiếu bảo hành thì không.
 </p>

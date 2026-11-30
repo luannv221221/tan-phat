@@ -200,7 +200,7 @@ class Garagecatalog extends Controller {
         $ket = $this->__part->remove((int) $id);
         if ($ket === false){
             Session::flash('msgError',
-                'Không xoá được: mặt hàng này đã nằm trên báo giá hoặc hoá đơn. '
+                'Không xoá được: mặt hàng này đã nằm trên đơn bán hoặc hoá đơn. '
               . 'Tắt trạng thái hoạt động thay vì xoá.');
         } else {
             Session::flash('msg', 'Đã xoá "' . $item['name'] . '" khỏi danh mục riêng.');

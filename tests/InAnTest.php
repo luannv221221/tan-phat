@@ -130,7 +130,7 @@ ok(strpos($mau, "\$ct['nhanKy'][0]") !== false && strpos($mau, "\$ct['nhanKy'][1
 // ---------------------------------------------------------------------------
 section('Controller xuat bieu mau');
 
-foreach ([['Quotations', 'BÁO GIÁ', 'false'], ['Salesinvoices', 'HOÁ ĐƠN BÁN HÀNG', 'true']] as $c){
+foreach ([['Quotations', 'ĐƠN BÁN HÀNG', 'false'], ['Salesinvoices', 'HOÁ ĐƠN BÁN HÀNG', 'true']] as $c){
     $code = codeOnly($goc . 'app/controllers/admin/' . $c[0] . '.php');
 
     ok(preg_match('~function\s+inAn\s*\(~', $code) === 1, "$c[0]: co ham inAn()");

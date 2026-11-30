@@ -53,7 +53,7 @@ $soCT  = count($chungTu['quotations']) + count($chungTu['sales_invoices']) + cou
         <h3 class="card-title"><i class="fas fa-file-invoice mr-2"></i>Chứng từ của lần vào xưởng này</h3>
         <div class="card-tools">
             @if (route('admin/quotations/add'))
-            <a href="{{_WEB_URL.'/admin/quotations/add?reception_id='.$item['id']}}" class="btn btn-sm btn-outline-primary"><i class="fas fa-file-alt mr-1"></i> Lập báo giá</a>
+            <a href="{{_WEB_URL.'/admin/quotations/add?reception_id='.$item['id']}}" class="btn btn-sm btn-outline-primary"><i class="fas fa-file-alt mr-1"></i> Lập đơn bán</a>
             @endif
             @if (route('admin/sales-invoices/add'))
             <a href="{{_WEB_URL.'/admin/sales-invoices/add?reception_id='.$item['id']}}" class="btn btn-sm btn-outline-success"><i class="fas fa-file-invoice-dollar mr-1"></i> Lập hoá đơn</a>
@@ -67,7 +67,7 @@ $soCT  = count($chungTu['quotations']) + count($chungTu['sales_invoices']) + cou
     <div class="card-body">
         <div class="row">
             <div class="col-md-4">
-                <h6 class="text-muted">Báo giá</h6>
+                <h6 class="text-muted">Đơn bán</h6>
                 @if (!empty($chungTu['quotations']))
                 <ul class="list-unstyled mb-0">
                     @foreach ($chungTu['quotations'] as $x)

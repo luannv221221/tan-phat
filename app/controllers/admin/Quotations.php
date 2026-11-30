@@ -15,8 +15,8 @@ class Quotations extends Controller {
     private $__model, $__itemModel, $__partner, $__part, $__invoice, $__warehouse, $__gara, $__request, $__response;
 
     private $routeBase = 'quotations';
-    private $labelOne  = 'báo giá';
-    private $labelMany = 'Báo giá';
+    private $labelOne  = 'đơn bán';
+    private $labelMany = 'Đơn bán';
     private $viewDir   = 'admin/quotations';
 
     function __construct(){
@@ -137,7 +137,7 @@ class Quotations extends Controller {
         if (!route('admin/' . $this->routeBase . '/add')){ $this->jsonLoi('Không có quyền', 403); return; }
 
         $bg = $this->__model->getDetail($id);
-        if (empty($bg)){ $this->jsonLoi('Không tìm thấy báo giá', 404); return; }
+        if (empty($bg)){ $this->jsonLoi('Không tìm thấy đơn bán', 404); return; }
 
         $dong    = $this->__itemModel->dongDeChep($id);
         $tongGoc = $this->__itemModel->demDong($id);
@@ -284,14 +284,14 @@ class Quotations extends Controller {
         }
 
         $this->__data['sub_content'] = $this->viewDir . '/edit';
-        $this->__data['page_title']  = 'Báo giá ' . $item['quote_no'];
+        $this->__data['page_title']  = 'Đơn bán ' . $item['quote_no'];
 
         $this->baseData();
         /* Lấy danh mục của gara ĐÃ LẬP phiếu, không phải của người đang mở.
            Ngược lại thì mở phiếu chi nhánh khác ra, hàng riêng của họ không có
            trong danh sách nên ô chọn trống — bấm Lưu là bay mất dòng. */
         $this->formData(!empty($item['garage_id']) ? (int) $item['garage_id'] : null);
-        $this->__data['content']['page_name'] = 'Báo giá ' . $item['quote_no'];
+        $this->__data['content']['page_name'] = 'Đơn bán ' . $item['quote_no'];
         $this->__data['content']['item']      = $item;
         $this->__data['content']['items']     = $this->__itemModel->getByQuotation($id);
         /* Hoá đơn đã sinh ra từ phiếu này (nếu có) — nút "Chuyển" đổi thành
@@ -366,7 +366,7 @@ class Quotations extends Controller {
          * người bấm đang muốn tìm. */
         $daCo = $this->__invoice->theoBaoGia($id);
         if (!empty($daCo)){
-            Session::flash('msgError', 'Báo giá ' . $item['quote_no'] . ' đã chuyển thành hoá đơn '
+            Session::flash('msgError', 'Đơn bán ' . $item['quote_no'] . ' đã chuyển thành hoá đơn '
                 . $daCo['invoice_no'] . ' — đây là hoá đơn đó, không tạo thêm cái mới.');
             $this->__response->redirect('admin/sales-invoices/edit/' . (int) $daCo['id']); return;
         }
@@ -376,14 +376,14 @@ class Quotations extends Controller {
          * miệng là chuyện thường, bắt bấm "Chấp nhận" trước chỉ thêm một bước.
          * Nhưng "Từ chối" là đã có người ghi nhận khách không mua. */
         if (isset($item['status']) && $item['status'] === 'rejected'){
-            Session::flash('msgError', 'Báo giá này khách đã TỪ CHỐI, không xuất hoá đơn được. '
+            Session::flash('msgError', 'Đơn bán này khách đã TỪ CHỐI, không xuất hoá đơn được. '
                 . 'Nếu khách đổi ý thì chuyển trạng thái sang "Chấp nhận" trước.');
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
 
         $items = $this->__itemModel->getByQuotation($id);
         if (empty($items)){
-            Session::flash('msgError', 'Báo giá chưa có dòng hàng.');
+            Session::flash('msgError', 'Đơn bán chưa có dòng hàng.');
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
         $wh = $this->__warehouse->getDefault();
@@ -403,7 +403,7 @@ class Quotations extends Controller {
             'vat_rate'      => (float) $item['vat_rate'],
             'subtotal'      => 0, 'tax_amount' => 0, 'total_amount' => 0, 'cost_amount' => 0,
             'status'        => 0,
-            'note'          => 'Từ báo giá ' . $item['quote_no'],
+            'note'          => 'Từ đơn bán ' . $item['quote_no'],
             'created_by'    => Session::get('dataUser'),
             /* Xe phải đi theo sang hoá đơn. Không chép thì báo giá ghi rõ xe
                nào, mà hoá đơn — thứ khách thực sự cầm về — lại trống trơn. */
@@ -428,7 +428,7 @@ class Quotations extends Controller {
         $this->__invoice->edit(['subtotal' => $subtotal, 'tax_amount' => $tax,
             'total_amount' => $subtotal + $tax], $invId);
 
-        Session::flash('msg', 'Đã tạo hoá đơn nháp từ báo giá ' . $item['quote_no']);
+        Session::flash('msg', 'Đã tạo hoá đơn nháp từ đơn bán ' . $item['quote_no']);
         $this->__response->redirect('admin/sales-invoices/edit/' . $invId);
     }
 
@@ -459,7 +459,7 @@ class Quotations extends Controller {
               : null;
 
         $ct = [
-            'loai'         => 'BÁO GIÁ',
+            'loai'         => 'ĐƠN BÁN HÀNG',
             'so'           => $item['quote_no'],
             'ngay'         => $item['quote_date'],
             'hieuLuc'      => $item['valid_until'],
@@ -605,11 +605,11 @@ class Quotations extends Controller {
     private function validateInput(){
         $f = $this->__request->getFields();
         $errors = [];
-        if (empty($f['quote_date'])) $errors['quote_date'] = 'Chọn ngày báo giá';
+        if (empty($f['quote_date'])) $errors['quote_date'] = 'Chọn ngày đơn bán';
         // "hàng hoá HOẶC dịch vụ": báo giá chỉ toàn dịch vụ (thay dầu, rửa xe)
         // là hoàn toàn hợp lệ với một gara.
         $lines = $this->buildLines();
-        if (empty($lines)) $errors['lines'] = 'Báo giá phải có ít nhất 1 dòng hàng hoá hoặc dịch vụ';
+        if (empty($lines)) $errors['lines'] = 'Đơn bán phải có ít nhất 1 dòng hàng hoá hoặc dịch vụ';
 
         /* Mặt hàng phải thuộc kho tổng hoặc danh mục riêng CỦA GARA NÀY. Id hàng
            riêng của gara khác gửi lên từ form thì lưu vào là in ra tên / mã hàng

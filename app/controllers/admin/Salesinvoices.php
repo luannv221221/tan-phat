@@ -83,7 +83,7 @@ class Salesinvoices extends Controller {
     /** Nguồn hợp lệ -> [nhãn, model chứng từ, model dòng, cột số hiệu] */
     private function nguonChep($tu){
         if ($tu === 'baogia'){
-            return ['nhan' => 'báo giá', 'cot_so' => 'quote_no',
+            return ['nhan' => 'đơn bán', 'cot_so' => 'quote_no',
                     'ct' => $this->model('QuotationsModel'),
                     'dong' => $this->model('QuotationItemsModel')];
         }

@@ -1998,7 +1998,7 @@ function loi_tat_danh_muc($modules = null){
     $dm = [];
 
     foreach ([
-        ['quotations/add',      'shopping-cart', 'Bán hàng',   'Lập báo giá'],
+        ['quotations/add',      'shopping-cart', 'Bán hàng',   'Lập đơn bán'],
         ['sales-invoices/add',  'receipt',       'Hoá đơn',    'Lập hoá đơn bán'],
         ['purchase-orders/add', 'truck',         'Mua hàng',   'Lập đơn mua'],
         ['goods-receipts/add',  'warehouse',     'Nhập kho',   'Lập phiếu nhập kho'],
@@ -2017,7 +2017,7 @@ function loi_tat_danh_muc($modules = null){
        hàng" là người đang quen đột nhiên thấy nút đổi tên. */
     $rieng = [
         'customers'      => ['headset',       'Chăm sóc',  'Chăm sóc khách hàng'],
-        'quotations'     => ['shopping-cart', 'Báo giá',   null],
+        'quotations'     => ['shopping-cart', 'Đơn bán',   null],
         'sales-invoices' => ['receipt',       'Hoá đơn',   null],
         'orders'         => ['shopping-cart', 'Đơn hàng',  null],
         'products'       => ['package',       'Hàng hoá',  null],

@@ -75,7 +75,7 @@ $tabs = [
 
 <div class="card card-outline card-primary">
     <div class="card-header">
-        <h3 class="card-title"><i class="fas fa-file-invoice-dollar mr-2"></i>Báo giá <code>{{$item['quote_no']}}</code></h3>
+        <h3 class="card-title"><i class="fas fa-file-invoice-dollar mr-2"></i>Đơn bán <code>{{$item['quote_no']}}</code></h3>
         <div class="card-tools"><span class="badge badge-{{$badge[$item['status']] ?? 'secondary'}} p-2">{{$statuses[$item['status']] ?? $item['status']}}</span></div>
     </div>
     <div class="card-body py-2">
@@ -111,7 +111,7 @@ $tabs = [
         <?php elseif ($daTuChoi): ?>
             <span class="float-right small text-muted"><i class="fas fa-ban mr-1"></i> Khách đã từ chối — không xuất hoá đơn</span>
         <?php elseif ($urlThemHd !== false): ?>
-            <a href="<?php echo e(_WEB_URL . '/admin/' . $routeBase . '/convert/' . (int) $item['id']); ?>" onclick="return confirm('Tạo hoá đơn bán (nháp) từ báo giá này?')" class="btn btn-sm btn-primary float-right"><i class="fas fa-file-export mr-1"></i> Chuyển thành hoá đơn</a>
+            <a href="<?php echo e(_WEB_URL . '/admin/' . $routeBase . '/convert/' . (int) $item['id']); ?>" onclick="return confirm('Tạo hoá đơn bán (nháp) từ đơn bán này?')" class="btn btn-sm btn-primary float-right"><i class="fas fa-file-export mr-1"></i> Chuyển thành hoá đơn</a>
         <?php endif; ?>
     </div>
 </div>
@@ -342,7 +342,7 @@ $tabs = [
     <div class="card"><div class="card-body">
         <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu</button>
         @if (route('admin/'.$routeBase.'/delete/'.$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" onclick="return confirm('Xoá báo giá này?')" class="btn btn-outline-danger"><i class="fas fa-trash mr-1"></i> Xoá</a>
+        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" onclick="return confirm('Xoá đơn bán này?')" class="btn btn-outline-danger"><i class="fas fa-trash mr-1"></i> Xoá</a>
         @endif
         <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default">Về danh sách</a>
     </div></div>
@@ -523,7 +523,7 @@ $tabs = [
         /* CHỌN TRÙNG MỘT MẶT HÀNG -> CỘNG VÀO SỐ LƯỢNG DÒNG ĐÃ CÓ, KHÔNG ĐẺ DÒNG THỨ HAI.
 
            Khách 13/11/2026 nói về Đơn mua ("chọn 2 sản phẩm giống nhau phải tăng số
-           lượng đấy chứ lại thành 2 dòng"), anh chốt làm luôn cho báo giá / hoá đơn.
+           lượng đấy chứ lại thành 2 dòng"), anh chốt làm luôn cho đơn bán / hoá đơn.
 
            Dòng vừa chọn (tr) là dòng BỊ GỘP: số lượng của nó cộng vào dòng cũ rồi nó
            biến mất. Giá, chiết khấu, ghi chú giữ của dòng cũ — người dùng đã chỉnh chúng

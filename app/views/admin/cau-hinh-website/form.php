@@ -64,7 +64,7 @@ $s = function($key, $default = '') use ($settings){ return isset($settings[$key]
                     <input type="file" name="logo_file" accept="image/*" class="form-control-file"/>
                     <input type="text" name="logo" class="form-control mt-1" placeholder="hoặc đường dẫn ảnh" value="{{$s('logo')}}"/>
                     <small class="form-text text-muted">
-                        Dùng cho đầu trang bán hàng và <b>biểu mẫu in báo giá / hoá đơn</b>.
+                        Dùng cho đầu trang bán hàng và <b>biểu mẫu in đơn bán / hoá đơn</b>.
                         Bỏ trống thì lấy logo mặc định của giao diện.
                     </small>
                 </div>
@@ -83,7 +83,7 @@ $s = function($key, $default = '') use ($settings){ return isset($settings[$key]
                     <div class="form-group col-md-4">
                         <label>Mã số thuế</label>
                         <input type="text" name="tax_code" class="form-control" value="{{$s('tax_code')}}"/>
-                        <small class="form-text text-muted">In ở đầu biểu mẫu báo giá / hoá đơn.</small>
+                        <small class="form-text text-muted">In ở đầu biểu mẫu đơn bán / hoá đơn.</small>
                     </div>
                 </div>
                 <div class="form-row">

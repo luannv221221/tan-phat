@@ -88,7 +88,7 @@ class GaragesModel extends Model {
             'customer_groups'     => 'nhóm khách',
             'vehicles'            => 'xe',
             'receptions'          => 'phiếu tiếp nhận',
-            'quotations'          => 'báo giá',
+            'quotations'          => 'đơn bán',
             'sales_invoices'      => 'hoá đơn',
             'warranty_requests'   => 'phiếu bảo hành / bảo trì',
             'warranty_handovers'  => 'biên bản bàn giao',

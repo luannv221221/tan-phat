@@ -46,7 +46,7 @@ $o = function($key, $default = '') use ($old){ return isset($old[$key]) ? $old[$
                         <div class="form-group col-md-4">
                             <label>VAT xuất (%)</label>
                             {!! o_chon_vat('vat_out', $o('vat_out', null), ['theo_phieu' => true]) !!}
-                            <small class="form-text text-muted">"Theo phiếu" = lấy VAT mặc định của báo giá / hoá đơn.</small>
+                            <small class="form-text text-muted">"Theo phiếu" = lấy VAT mặc định của đơn bán / hoá đơn.</small>
                         </div>
                     </div>
 

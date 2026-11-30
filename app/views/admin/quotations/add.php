@@ -222,7 +222,7 @@ $tabs = [
              tay ở chính bảng đó. */ ?>
     <div class="d-flex justify-content-end mb-2">
         <button type="button" class="btn btn-outline-info btn-sm" id="btn-chep">
-            <i class="fas fa-copy mr-1"></i> Chép từ báo giá cũ
+            <i class="fas fa-copy mr-1"></i> Chép từ đơn bán cũ
         </button>
     </div>
 
@@ -424,20 +424,20 @@ $tabs = [
      display:none;flex-direction:column;overflow:hidden">
 
     <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
-        <h5 class="mb-0"><i class="fas fa-copy mr-2"></i>Chép từ báo giá cũ</h5>
+        <h5 class="mb-0"><i class="fas fa-copy mr-2"></i>Chép từ đơn bán cũ</h5>
         <button type="button" class="close" id="chep-dong"><span>&times;</span></button>
     </div>
 
     <div class="px-3 py-2 border-bottom bg-light">
         <div class="d-flex flex-wrap align-items-center" style="gap:12px">
             <input type="search" id="chep-tim" class="form-control form-control-sm" style="max-width:280px"
-                   placeholder="Lọc theo số báo giá hoặc tên khách..."/>
+                   placeholder="Lọc theo số đơn bán hoặc tên khách..."/>
             <div class="custom-control custom-checkbox">
                 <input type="checkbox" class="custom-control-input" id="chep-gia-moi" checked/>
                 <label class="custom-control-label" for="chep-gia-moi">Lấy giá hiện tại</label>
             </div>
             <small class="text-muted">
-                Bỏ tick nếu muốn giữ nguyên đơn giá của báo giá cũ.
+                Bỏ tick nếu muốn giữ nguyên đơn giá của đơn bán cũ.
             </small>
         </div>
     </div>
@@ -654,7 +654,7 @@ $tabs = [
         /* CHỌN TRÙNG MỘT MẶT HÀNG -> CỘNG VÀO SỐ LƯỢNG DÒNG ĐÃ CÓ, KHÔNG ĐẺ DÒNG THỨ HAI.
 
            Khách 13/11/2026 nói về Đơn mua ("chọn 2 sản phẩm giống nhau phải tăng số
-           lượng đấy chứ lại thành 2 dòng"), anh chốt làm luôn cho báo giá / hoá đơn.
+           lượng đấy chứ lại thành 2 dòng"), anh chốt làm luôn cho đơn bán / hoá đơn.
 
            Dòng vừa chọn (tr) là dòng BỊ GỘP: số lượng của nó cộng vào dòng cũ rồi nó
            biến mất. Giá, chiết khấu, ghi chú giữ của dòng cũ — người dùng đã chỉnh chúng
@@ -833,7 +833,7 @@ $tabs = [
             }
         });
 
-        /* xoaHet/napLai lo cho nut "Chep tu bao gia cu": no phai don sach
+        /* xoaHet/napLai lo cho nut "Chép từ đơn bán cũ": no phai don sach
            bang roi do dong moi vao. napLai de cac o chon dung lai danh sach
            sau khi da them mot loat dong — them tung dong thi dong them TRUOC
            khong biet dong them SAU da giu mat hang nao. */
@@ -952,7 +952,7 @@ $tabs = [
     recompute();
 
     /* ==================================================================
-       CHÉP TỪ BÁO GIÁ CŨ
+       CHÉP TỪ ĐƠN BÁN CŨ
 
        Gara hay lặp lại đúng một đơn: chi nhánh mới mở đặt y hệt chi nhánh
        cũ, khách cũ đặt lại combo bảo dưỡng. Gõ lại từng dòng là việc thừa.
@@ -998,18 +998,18 @@ $tabs = [
             if (!loc.length){
                 dsEl.innerHTML = '<div class="text-center text-muted py-4">'
                     + '<i class="fas fa-inbox fa-2x d-block mb-2"></i>'
-                    + (DS.length ? 'Khong co bao gia nao khop' : 'Chua co bao gia nao de chep')
+                    + (DS.length ? 'Không có đơn bán nào khớp' : 'Chưa có đơn bán nào để chép')
                     + '</div>';
                 return;
             }
 
             var h = '<table class="table table-hover table-sm mb-0"><thead><tr>'
-                  + '<th>So bao gia</th><th>Ngay</th><th>Khach hang</th>'
+                  + '<th>Số đơn bán</th><th>Ngày</th><th>Khách hàng</th>'
                   + '<th class="text-center">So dong</th><th class="text-right">Tong tien</th>'
                   + '<th style="width:90px"></th></tr></thead><tbody>';
 
             loc.forEach(function (q){
-                // Báo giá 0 dòng chép về cũng chẳng được gì -> không cho bấm
+                // Đơn bán 0 dòng chép về cũng chẳng được gì -> không cho bấm
                 var trong = q.so_dong === 0;
                 h += '<tr' + (q.cua_khach_nay ? ' class="table-info"' : '') + '>'
                    + '<td class="font-weight-bold">' + esc(q.quote_no)
@@ -1038,7 +1038,7 @@ $tabs = [
                 .then(function (j){ DS = (j && j.items) || []; ve(); })
                 .catch(function (){
                     dsEl.innerHTML = '<div class="text-center text-danger py-4">'
-                                   + 'Khong tai duoc danh sach bao gia</div>';
+                                   + 'Không tải được danh sách đơn bán</div>';
                 });
         }
 
@@ -1046,7 +1046,7 @@ $tabs = [
             fetch(GOC + '/quotations/copy-lines/' + id, { credentials: 'same-origin' })
                 .then(function (r){ return r.json(); })
                 .then(function (j){
-                    if (!j || j.error){ alert(j && j.error ? j.error : 'Khong doc duoc bao gia'); return; }
+                    if (!j || j.error){ alert(j && j.error ? j.error : 'Không đọc được đơn bán'); return; }
 
                     var layGiaMoi = oGiaMoi.checked;
 
@@ -1082,7 +1082,7 @@ $tabs = [
 
                     /* Báo rõ những gì KHÔNG chép được. Im lặng bỏ bớt dòng là
                        kiểu sai tệ nhất ở đây: người lập tưởng đã chép đủ, gửi
-                       cho khách một báo giá thiếu mục. */
+                       cho khách một đơn bán thiếu mục. */
                     var bo = j.bo_qua || {};
                     var canhBao = [];
                     if (bo.da_xoa)    canhBao.push(bo.da_xoa + ' dong co mat hang da bi xoa');
@@ -1091,14 +1091,14 @@ $tabs = [
                         alert('Da chep tu ' + j.quote_no + '.\n\nBo qua: ' + canhBao.join(', ') + '.');
                     }
                 })
-                .catch(function (){ alert('Khong doc duoc bao gia'); });
+                .catch(function (){ alert('Không đọc được đơn bán'); });
         }
 
         nut.addEventListener('click', function (){
             // Chép là THAY SẠCH, nên đang có dòng thì phải hỏi trước
             var dangCo = bang.hang.dem() + bang.dichvu.dem();
             if (dangCo > 0 &&
-                !confirm('Phieu dang co ' + dangCo + ' dong.\nChep tu bao gia cu se THAY TOAN BO. Tiep tuc?')) return;
+                !confirm('Phiếu đang có ' + dangCo + ' dòng.\nChép từ đơn bán cũ sẽ THAY TOÀN BỘ. Tiếp tục?')) return;
             mo();
         });
         document.getElementById('chep-dong').addEventListener('click', dong);

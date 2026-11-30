@@ -67,8 +67,8 @@ $s = function($key, $default = '') use ($settings){ return isset($settings[$key]
                         <option value="phu_tung" <?php echo $lv === 'phu_tung' ? 'selected' : ''; ?>>Khác</option>
                     </select>
                     <small class="form-text text-muted">
-                        Chọn <b>Sửa chữa, bảo dưỡng gara</b> thì màn Lập báo giá có thêm Hãng bảo hiểm, Bảo hiểm trả,
-                        Biển số xe và Số km. Chọn <b>Khác</b> (vd. chỉ bán phụ tùng, thiết bị) thì báo giá chỉ cần thông tin khách hàng.
+                        Chọn <b>Sửa chữa, bảo dưỡng gara</b> thì màn Lập đơn bán có thêm Hãng bảo hiểm, Bảo hiểm trả,
+                        Biển số xe và Số km. Chọn <b>Khác</b> (vd. chỉ bán phụ tùng, thiết bị) thì đơn bán chỉ cần thông tin khách hàng.
                     </small>
                 </div>
                 <?php /* DIỆN TÍCH XƯỞNG — tài liệu khách 05/11/2026, Frontend

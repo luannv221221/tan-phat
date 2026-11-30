@@ -20,7 +20,7 @@
                 <div class="form-group">
                     <label>Chiết khấu (%)</label>
                     <input type="number" min="0" max="100" step="any" name="discount_percent" class="form-control" style="max-width:150px" value="{{!empty($old['discount_percent'])?$old['discount_percent']:'0'}}"/>
-                    <small class="form-text text-muted">Giảm trừ điền sẵn vào từng dòng hàng khi lập báo giá — khác với hệ số lãi ở trên.</small>
+                    <small class="form-text text-muted">Giảm trừ điền sẵn vào từng dòng hàng khi lập đơn bán — khác với hệ số lãi ở trên.</small>
                 </div>
                 <div class="form-group">
                     <label>Ghi chú</label>

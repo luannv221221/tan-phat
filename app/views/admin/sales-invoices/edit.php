@@ -94,7 +94,7 @@ $nhanVat   = count($__mucThue) > 1 ? 'nhiều mức'
     ?>
     <?php if (!empty($bgCua)): ?>
     <div class="card-body py-2 border-top">
-        <span class="small text-muted mr-2"><i class="fas fa-file-invoice-dollar mr-1"></i> Lập từ báo giá</span>
+        <span class="small text-muted mr-2"><i class="fas fa-file-invoice-dollar mr-1"></i> Lập từ đơn bán</span>
         <?php if ($urlBg !== false): ?>
         <a href="<?php echo e($urlBg); ?>" class="btn btn-sm btn-outline-primary"><?php echo e($bgCua['quote_no']); ?></a>
         <?php else: ?>
@@ -496,7 +496,7 @@ $nhanVat   = count($__mucThue) > 1 ? 'nhiều mức'
             /* CHỌN TRÙNG MỘT MẶT HÀNG -> CỘNG VÀO SỐ LƯỢNG DÒNG ĐÃ CÓ, KHÔNG ĐẺ DÒNG THỨ HAI.
 
                Khách 13/11/2026 nói về Đơn mua ("chọn 2 sản phẩm giống nhau phải tăng số
-               lượng đấy chứ lại thành 2 dòng"), anh chốt làm luôn cho báo giá / hoá đơn.
+               lượng đấy chứ lại thành 2 dòng"), anh chốt làm luôn cho đơn bán / hoá đơn.
 
                Dòng vừa chọn (tr) là dòng BỊ GỘP: số lượng của nó cộng vào dòng cũ rồi nó
                biến mất. Giá, chiết khấu, ghi chú giữ của dòng cũ — người dùng đã chỉnh chúng

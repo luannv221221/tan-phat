@@ -190,7 +190,7 @@ $selOrig  = isset($old['origin_id'])       ? $old['origin_id']       : $item['or
                         <div class="form-group col-md-4">
                             <label>VAT xuất (%)</label>
                             {!! o_chon_vat('vat_out', isset($old['vat_out']) ? $old['vat_out'] : (isset($item['vat_out']) ? $item['vat_out'] : null), ['theo_phieu' => true]) !!}
-                            <small class="form-text text-muted">Thuế suất khi bán — tự điền vào dòng báo giá, hoá đơn.</small>
+                            <small class="form-text text-muted">Thuế suất khi bán — tự điền vào dòng đơn bán, hoá đơn.</small>
                         </div>
                     </div>
 
@@ -228,7 +228,7 @@ $selOrig  = isset($old['origin_id'])       ? $old['origin_id']       : $item['or
                             <label class="custom-control-label" for="status">Đang kinh doanh</label>
                         </div>
                         <small class="form-text text-muted mb-2">
-                            Tắt là gỡ khỏi mọi nơi: website, hoá đơn, báo giá, phiếu kho.
+                            Tắt là gỡ khỏi mọi nơi: website, hoá đơn, đơn bán, phiếu kho.
                         </small>
 
                         <div class="custom-control custom-switch">

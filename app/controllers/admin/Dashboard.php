@@ -55,7 +55,7 @@ class Dashboard extends Controller {
             $this->__data['content']['cards'] = [
                 $this->card('Doanh thu đã ghi sổ', 'clipboard-check',  'green', $hdCur, $hdPrev, ['1']),
                 $this->card('Hoá đơn chưa ghi sổ', 'shopping-bag',     'amber', $hdCur, $hdPrev, ['0']),
-                $this->card('Báo giá đã lập',      'arrow-left-right', 'blue',  $bgCur, $bgPrev, array_keys(QuotationsModel::$statuses)),
+                $this->card('Đơn bán đã lập',      'arrow-left-right', 'blue',  $bgCur, $bgPrev, array_keys(QuotationsModel::$statuses)),
             ];
         }
 

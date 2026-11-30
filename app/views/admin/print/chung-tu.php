@@ -187,7 +187,7 @@ table.khoi-ck td.o-qr { width: 34mm; padding-right: 5mm; text-align: center; }
         <?php endif; ?>
         <?php endif; ?>
         <?php if (!empty($ct['hieuLuc'])): ?>
-        <br/>Báo giá có hiệu lực đến hết ngày <b><?php echo e($ngayVn($ct['hieuLuc'])); ?></b>
+        <br/>Giá có hiệu lực đến hết ngày <b><?php echo e($ngayVn($ct['hieuLuc'])); ?></b>
         <?php endif; ?>
     </div>
 

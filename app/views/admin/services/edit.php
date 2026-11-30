@@ -52,7 +52,7 @@ $tick = function($key) use ($old, $item){
                         <div class="form-group col-md-4">
                             <label>VAT xuất (%)</label>
                             {!! o_chon_vat('vat_out', $v('vat_out', null), ['theo_phieu' => true]) !!}
-                            <small class="form-text text-muted">"Theo phiếu" = lấy VAT mặc định của báo giá / hoá đơn.</small>
+                            <small class="form-text text-muted">"Theo phiếu" = lấy VAT mặc định của đơn bán / hoá đơn.</small>
                         </div>
                     </div>
 
