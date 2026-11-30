@@ -234,9 +234,19 @@ ok(preg_match("~name.*=\s*'Manager'\s*AND\s*`garage_id`\s*=~", $mo) === 1,
 section('Giao dien man Quan ly nhom');
 
 $lv = file_get_contents($goc . 'app/views/admin/groups/lists.php');
-ok(strpos($lv, 'garage_name') !== false,
-   'Danh sach nhom co cot Gara',
-   'Bon dong cung ten "Manager" ma khong co cot gara thi khong phan biet duoc');
+/* 30/11/2026 khach: "bo cot ten cong ty" (cong ty con thay cung mot ten o moi
+   dong). Gara tong van can phan biet bon dong "Manager" -> ten cong ty thanh dong
+   chu nho duoi ten nhom, CHI KHI danh sach tron nhieu cong ty. */
+ok(strpos($lv, 'garage_name') !== false && strpos($lv, '$__tronCongTy') !== false,
+   'Danh sach tron nhieu cong ty van ghi ten cong ty (dong nho duoi ten nhom)',
+   'Bon dong cung ten "Manager" ma khong ghi cong ty thi khong phan biet duoc');
+$lvMa = codeOnly($goc . 'app/views/admin/groups/lists.php');
+ok(preg_match('~<th[^>]*>\s*Công ty\s*</th>~u', $lvMa) !== 1, 'KHONG con cot "Cong ty"');
+ok(strpos($lvMa, 'class="container') === false,
+   'Khong con khung `.container` rieng (cung bo cuc the nhu moi man danh sach)');
+ok(preg_match('~class="[^"]*\btable-responsive\b[^"]*"[^>]*>\s*<table~', $lv) === 1,
+   'Bang nam trong `.table-responsive` — chi BANG truot, khong keo ca trang',
+   'Truoc 30/11/2026 bang tran ra ngoai, ca trang truot ngang tren dien thoai');
 ok(strpos($lv, "sua_duoc") !== false,
    'Nut Sua / Xoa / Phan quyen an theo quyen sua tung dong');
 

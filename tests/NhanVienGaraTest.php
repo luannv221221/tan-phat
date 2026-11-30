@@ -40,6 +40,31 @@ ok(strpos($tool, "--sau-khi-day-code") !== false && strpos($tool, "m.`link` <> '
    'Dan quyen truoc khi co code moi = Manager vao man Nguoi dung CU, tao duoc tai khoan Admin');
 
 // ---------------------------------------------------------------------------
+section('Giao dien danh sach nguoi dung (khach bao 30/11/2026)');
+
+/* Khach: "Quan ly nguoi dung va nhom thanh truot bi chay sai, bo cot ten cong ty".
+   Do that (kho 375 / 1024 / 1180px) truoc khi sua:
+     - Bang KHONG nam trong `.table-responsive` -> tran ra ngoai `.container`, CA
+       TRANG truot ngang (375px: trang rong 758px) chu khong phai rieng bang; dong
+       goi y vuot va thanh truot tren dau bang khong ap vao duoc.
+     - Hang loc dung `col-2` CO DINH (khong theo kho man): duoi ~1200px nut "Tim
+       kiem" + nut "×" khong vua cot, nut "×" do rot xuong dong duoi va DE LEN goc
+       phai dau bang; o chon bi bop con "Tat c".
+     - Cot "Cong ty" cua cong ty con ghi cung mot ten o moi dong ("lotus"). */
+$vUsers = codeOnly($goc . 'app/views/admin/users/lists.php');   // bo chu thich: chu thich ke lai `col-2` cu
+ok(strpos($vUsers, 'class="container') === false,
+   'Khong con khung `.container` rieng (cung bo cuc the nhu moi man danh sach)');
+ok(preg_match('~class="[^"]*\btable-responsive\b[^"]*"[^>]*>\s*<table~', $vUsers) === 1,
+   'Bang nam trong `.table-responsive` — chi BANG truot, khong keo ca trang');
+ok(preg_match('~\bcol-(?:1|2|3|4|5|6)\b~', $vUsers) !== 1,
+   'Hang loc khong con cot co dinh col-N (phai theo kho man: col-md-N / col-sm-N)');
+ok(preg_match('~<th[^>]*>\s*Công ty\s*</th>~u', $vUsers) !== 1, 'KHONG con cot "Cong ty"');
+ok(strpos($vUsers, '$__tronCongTy') !== false,
+   'Ten cong ty chi hien (dong nho duoi ten) khi danh sach TRON nhieu cong ty');
+ok(strpos($vUsers, 'chưa gán công ty') !== false,
+   'Tai khoan chua gan cong ty van ghi ro (khong dang nhap duoc) du bo cot');
+
+// ---------------------------------------------------------------------------
 section('MySQL — nhom duoc phep gan');
 
 try {
@@ -241,6 +266,11 @@ ok(strpos($r['body'], 'zz-nv-trong@local.test') === false,
    'Chua gan = gara tong — khong phai cua gara Sai Gon');
 ok(strpos($r['body'], 'Bạn đang quản lý nhân viên của') !== false, 'Co dong bao dang xem mot phan');
 ok(strpos($r['body'], 'name="garage_id"') === false, 'Khong co o loc gara cho Manager');
+/* Khach chup: cot "Cong ty" cua cong ty con ghi "lotus" o MOI dong. Danh sach chi
+   co mot cong ty thi ten cong ty la thua — khong lap lai o tung dong nua. */
+ok(strpos($bang($r), 'Gara mẫu Sài Gòn') === false,
+   'Danh sach chi mot cong ty: KHONG lap ten cong ty o tung dong',
+   'Khach chup cot "Cong ty" ghi "lotus" o moi dong');
 
 $r = $http('GET', "$base/admin/users?garage_id=$G1", $jarQL);
 ok(strpos($r['body'], 'zz-nv-tp@local.test') === false,
@@ -349,10 +379,15 @@ ok(strpos($r['body'], 'zz-nv-trong@local.test') !== false && strpos($r['body'], 
 $r = $http('GET', "$base/admin/users", $jarAD);
 ok(strpos($r['body'], 'zz-nv-tp@local.test') !== false && strpos($r['body'], 'zz-nv-sg@local.test') !== false,
    'Admin khong loc -> thay moi gara');
-ok(strpos($bang($r), '<th>Công ty</th>') !== false /* chữ "gara" -> "công ty" 25/11/2026 */ && strpos($bang($r), 'Gara mẫu Sài Gòn') !== false,
-   'Danh sach co cot Gara, ghi ten gara trong bang');
-ok(strpos($bang($r), 'chưa gán (không đăng nhập được)') !== false,
-   'Tai khoan chua gan gara ghi ro "chua gan (khong dang nhap duoc)"');
+/* Bo cot "Cong ty" (khach 30/11/2026). Admin gara tong xem danh sach TRON nhieu
+   cong ty: ten cong ty con, thanh dong chu nho duoi ten nguoi. */
+ok(preg_match('~<th[^>]*>\s*Công ty\s*</th>~u', $bang($r)) !== 1, 'Danh sach KHONG con cot "Cong ty"');
+ok(strpos($bang($r), 'Gara mẫu Sài Gòn') !== false,
+   'Danh sach tron nhieu cong ty: van doc duoc ten cong ty cua tung nguoi (dong nho duoi ten)');
+ok(strpos($bang($r), 'chưa gán công ty (không đăng nhập được)') !== false,
+   'Tai khoan chua gan cong ty ghi ro "chua gan cong ty (khong dang nhap duoc)"');
+ok(preg_match('~table-responsive[^"]*"[^>]*>\s*<table~', $r['body']) === 1,
+   'Bang nam trong `.table-responsive` (chi bang truot, khong keo ca trang)');
 
 /* NHOM CUA DUNG GARA (sua 14/11/2026). Tu 000093 moi gara co bo Manager/Staff
    rieng, cung TEN. O chon nhom cua Admin chi ghi ten nhom -> ba dong "Manager"
