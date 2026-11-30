@@ -720,8 +720,8 @@ body.adm-auth { background: var(--bg-page); }
        menu và cụm công ty/tài khoản. Chữ đã tự ẩn dưới 1200px (chỉ còn hình),
        sáu hình rộng chừng 200px nên vừa khổ 375px. */
     .adm-topbar__nhanh { flex: 1 1 auto; min-width: 0; margin-left: 4px; justify-content: flex-start; }
-    .adm-topbar__nhanh a { padding: 6px 8px; }
-    .adm-topbar__nhanh a > svg { width: 19px; height: 19px; }
+    /* Cỡ hình + khoảng đệm của từng nút: xem khối "chu-duoi-hinh" ở mục lối tắt
+       (chữ nằm dưới hình từ 30/11/2026). */
 
     .adm-backdrop {
         position: fixed;
@@ -886,9 +886,42 @@ select.o-vat, select[name$="vat[]"] { min-width: 96px; }
 }
 .adm-topbar__nhanh a:hover { opacity: 1; background: rgba(0, 0, 0, .06); text-decoration: none; }
 .adm-topbar__nhanh a > svg { width: 16px; height: 16px; }
-/* Dưới 1200px chỉ giữ hình, ẩn chữ (chữ vẫn nằm trong title): sáu lối tắt kèm
-   chữ rộng chừng 600px, đè lên tên trang và tên gara ở khổ laptop nhỏ. */
-@media (max-width: 1199.98px) { .adm-topbar__nhanh a > span { display: none; } }
+/* Dưới 1200px: CHỮ NẰM DƯỚI HÌNH (anh báo 30/11/2026: "mấy cái icon ở mobile
+   này em cũng cho anh hiện chữ ở dưới giống màn PC"). Trước đó em ẩn hẳn chữ ở
+   khổ này — sáu lối tắt kèm chữ nằm ngang rộng chừng 600px — nên trên điện
+   thoại chỉ còn mấy cái hình, người mới không biết hình nào là gì. Xếp chữ
+   xuống dưới thì mỗi nút chỉ rộng bằng chữ của nó (~50-60px), ba nút mặc định
+   vừa khổ 360px. Ghim đủ sáu thì dải tự vuốt ngang, không đè lên avatar. */
+@media (max-width: 1199.98px) { /* chu-duoi-hinh */
+    .adm-topbar__nhanh {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;            /* Firefox */
+        -webkit-overflow-scrolling: touch;
+    }
+    .adm-topbar__nhanh::-webkit-scrollbar { display: none; }
+    .adm-topbar__nhanh a {
+        flex: 0 0 auto;
+        flex-direction: column;
+        justify-content: center;
+        gap: 3px;
+        padding: 4px 7px;
+    }
+    .adm-topbar__nhanh a > svg { width: 19px; height: 19px; }
+    .adm-topbar__nhanh a > span {
+        display: block;
+        max-width: 68px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        font-size: 10.5px;
+        line-height: 1.15;
+        font-weight: 600;
+    }
+}
+/* Điện thoại: lề thanh trên 20px -> 12px, nhường thêm chỗ cho lối tắt có chữ. */
+@media (max-width: 575.98px) {
+    .adm-topbar { padding: 0 12px; gap: 6px; }
+}
 
 /* ==========================================================================
    TRÌNH SOẠN THẢO CÓ ĐỊNH DẠNG (public/assets/js/soan-thao.js)

@@ -10,7 +10,7 @@ tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này 
 |---|---|
 | Nhánh | `ban-giao-khach` = `origin/ban-giao-khach`, cây sạch |
 | Đợt cuối | 30/11/2026 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
-| Test | **5522 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 30/11/2026 sau khi gộp đủ 8 mục sheet `tracking2` |
+| Test | **5529 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 30/11/2026 sau đợt `tracking2` + chữ dưới hình lối tắt trên điện thoại |
 | Migration mới nhất | `000129` (`2026_11_30_000129_doi_tuong_phieu_kho.php`). Máy chủ đã chạy tới `000122`; **`000123` → `000129` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Cả 7 đều chỉ thêm cột cho phép NULL / có mặc định, thêm dòng, hoặc đổi chữ trong `modules` |
 
 Worktree cũ dọn được (đã merge hết vào `ban-giao-khach`): `.claude/worktrees/kind-mendel-d5ca2f`,

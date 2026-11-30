@@ -674,7 +674,33 @@ ok(strpos($css, '.adm-topbar__title') === false && strpos($css, '.adm-topbar__se
    'CSS khong con luat thua cho tieu de da bo');
 ok(preg_match('~\.adm-topbar__nhanh\s*\{[^}]*flex:\s*1~', $khoi991) === 1,
    'Duoi 992px: dai loi tat an het phan con lai giua nut menu va cum tai khoan');
-ok(preg_match('~@media \(max-width: 1199\.98px\)\s*\{\s*\.adm-topbar__nhanh a > span\s*\{\s*display:\s*none~', $css) === 1,
-   'Duoi 1200px chi giu hinh cho loi tat (chu van nam trong title)');
+// ===========================================================================
+section('Thanh tren tren dien thoai — chu duoi hinh, bo icon vi tri (anh bao 30/11/2026)');
+
+/* Anh chup thanh tren dien thoai (menu, gio hang, xe tai, tai nghe, ghim vi tri,
+   avatar): "may cai icon o mobile nay em cung cho anh hien chu o duoi giong man
+   PC va bo cai icon vi tri di". Truoc do duoi 1200px em AN chu, chi con hinh —
+   nguoi moi nhin khong biet hinh nao la gi. */
+ok(preg_match('~@media \(max-width: 1199\.98px\)\s*\{\s*\.adm-topbar__nhanh a > span\s*\{\s*display:\s*none~', $css) !== 1,
+   'Duoi 1200px KHONG con an chu cua loi tat');
+$m1199 = strpos($css, '@media (max-width: 1199.98px) { /* chu-duoi-hinh */');
+$khoi1199 = $m1199 !== false ? substr($css, $m1199, 2000) : '';
+ok($m1199 !== false, 'CSS co khoi man hep danh cho chu duoi hinh (danh dau chu-duoi-hinh)');
+ok(preg_match('~\.adm-topbar__nhanh a\s*\{[^}]*flex-direction:\s*column~', $khoi1199) === 1,
+   'Man hep: hinh o tren, chu o duoi (flex-direction: column)');
+ok(preg_match('~\.adm-topbar__nhanh a > span\s*\{[^}]*display:\s*block~', $khoi1199) === 1,
+   'Man hep: chu loi tat hien (display: block)');
+ok(preg_match('~\.adm-topbar__nhanh a > span\s*\{[^}]*text-overflow:\s*ellipsis~', $khoi1199) === 1,
+   'Man hep: chu dai bi cat bang dau ... chu khong day lech thanh');
+ok(preg_match('~\.adm-topbar__nhanh\s*\{[^}]*overflow-x:\s*auto~', $khoi1199) === 1,
+   'Man hep: ghim du 6 loi tat thi dai loi tat vuot ngang duoc, khong de len avatar');
+
+/* Icon vi tri = cum ten cong ty. Tren dien thoai chi con cai ghim (ten an duoi
+   768px) — bam vao khong lam gi, chiem cho cua loi tat. An ca cum duoi 768px,
+   tu 768px tro len van hien ghim + ten cong ty nhu cu. */
+ok(preg_match('~<span class="[^"]*\bd-none d-md-flex\b[^"]*adm-topbar__gara|<span class="[^"]*adm-topbar__gara[^"]*\bd-none d-md-flex\b~', $hdrTop) === 1,
+   'Cum cong ty (icon vi tri) AN tren dien thoai, hien tu 768px');
+ok(preg_match('~adm-topbar__gara.*?map-pin.*?e\(\$garaHienTai\[\'name\'\]\)~s', $hdrTop) === 1,
+   'Tu 768px van giu ten cong ty canh icon');
 
 exit(summary());

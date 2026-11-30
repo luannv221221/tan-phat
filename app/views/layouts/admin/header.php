@@ -54,11 +54,15 @@
            "đổi gara" chính là xem dữ liệu của gara khác. Muốn làm ở gara khác
            thì dùng tài khoản của gara đó. */
         $garaHienTai = isset($garaHienTai) ? $garaHienTai : null;
+        /* ẨN CẢ CỤM DƯỚI 768px (anh báo 30/11/2026: "bỏ cái icon vị trí đi").
+           Trên điện thoại tên công ty vốn đã ẩn, chỉ còn trơ cái ghim — bấm
+           không làm gì mà chiếm chỗ của lối tắt (nay có chữ dưới hình). Từ
+           768px trở lên vẫn hiện ghim + tên công ty như cũ. */
         ?>
         <?php if (!empty($garaHienTai['name'])): ?>
-        <span class="adm-user-toggle px-2 adm-topbar__gara" title="Công ty của tài khoản">
+        <span class="adm-user-toggle px-2 d-none d-md-flex adm-topbar__gara" title="Công ty của tài khoản">
             <?php echo icon('map-pin'); ?>
-            <span class="d-none d-md-inline ml-1"><?php echo e($garaHienTai['name']); ?></span>
+            <span class="ml-1"><?php echo e($garaHienTai['name']); ?></span>
         </span>
         <?php endif; ?>
 
