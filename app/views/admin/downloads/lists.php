@@ -20,6 +20,34 @@ $doCo = function($b){
 </div>
 @endif
 
+<?php /* "MÀN NÀY ĐỂ LÀM GÌ?" — khách 30/11/2026: "Dự án và tệp tải về không rõ,
+         để làm gì". Khác trang Dự án, trang /tai-ve KHÔNG có sẵn trên menu hay
+         chân trang website — không nói ra thì công ty tải tệp lên xong mà khách
+         không có lối nào tới. Link dựng từ _WEB_URL = website của công ty đang
+         làm (mỗi công ty quản trị trên tên miền của mình). Test: GiaiThichDuAnTaiVeTest. */ ?>
+<div class="callout callout-info giai-thich-man">
+    <div class="font-weight-bold mb-1"><i class="fas fa-circle-info mr-1"></i> Màn này để làm gì?</div>
+    <p class="mb-1">
+        Nơi đưa <strong>tài liệu lên cho khách tải về</strong>: catalogue sản phẩm, bảng giá, hướng dẫn sử dụng,
+        hồ sơ năng lực công ty… (PDF, Word, Excel, ảnh, tệp nén).
+    </p>
+    <p class="mb-1">
+        Khách thấy danh sách ở trang <strong>Tải về</strong> trên website của công ty.
+        <a href="{{_WEB_URL.'/tai-ve'}}" target="_blank" rel="noopener" class="text-nowrap">Mở trang Tải về trên website <i class="fas fa-up-right-from-square small"></i></a>
+        Trang này chưa có sẵn trên menu website: muốn khách bấm vào được thì vào màn <strong>Menu website</strong>,
+        thêm một mục, Kiểu liên kết chọn "Đường dẫn tự gõ", ô Đường dẫn gõ <code>tai-ve</code>.
+    </p>
+    <p class="mb-1">
+        Mỗi tệp có hai link (bấm nút Sửa để lấy): <strong>link gián tiếp</strong> để dán lên website, Facebook, Zalo —
+        tick "Chỉ thành viên mới tải được" thì khách phải đăng nhập mới tải, có đếm lượt tải;
+        <strong>link trực tiếp</strong> để gửi riêng cho một khách qua email / Zalo — bấm là tải ngay, không cần đăng nhập.
+    </p>
+    <p class="mb-0 text-muted small">
+        Ví dụ: "Bảng giá phụ tùng tháng 12" (chỉ thành viên), "Catalogue thiết bị nâng hạ 2026",
+        "Hướng dẫn sử dụng máy ra vào lốp".
+    </p>
+</div>
+
 <div class="card card-outline card-primary">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-file-arrow-down mr-2"></i>{{$page_name}}</h3>

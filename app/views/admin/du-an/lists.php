@@ -6,6 +6,28 @@
 <div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
 @endif
 
+<?php /* "MÀN NÀY ĐỂ LÀM GÌ?" — khách 30/11/2026: "Dự án và tệp tải về không rõ,
+         để làm gì". Link dựng từ _WEB_URL: mỗi công ty mở trang quản trị trên
+         chính tên miền của mình, nên đó là website CỦA CÔNG TY ĐANG LÀM (giống
+         mục "Xem trang chủ" ở menu tài khoản). Test: GiaiThichDuAnTaiVeTest. */ ?>
+<div class="callout callout-info giai-thich-man">
+    <div class="font-weight-bold mb-1"><i class="fas fa-circle-info mr-1"></i> Màn này để làm gì?</div>
+    <p class="mb-1">
+        Nơi <strong>khoe với khách những công trình, những chiếc xe công ty đã làm xong</strong>.
+        Mỗi dự án là một bài có ảnh, tên khách hàng, địa điểm, ngày hoàn thành và phần mô tả —
+        khách mới xem thấy việc thật mình đã làm thì dễ tin hơn.
+    </p>
+    <p class="mb-1">
+        Khách xem ở trang <strong>Dự án</strong> trên website của công ty (có sẵn link "Dự án" ở chân trang website).
+        Chỉ dự án <strong>Đã đăng</strong> mới hiện ra; dự án <strong>Nháp</strong> chỉ người trong công ty thấy ở đây.
+        <a href="{{_WEB_URL.'/du-an'}}" target="_blank" rel="noopener" class="text-nowrap">Mở trang Dự án trên website <i class="fas fa-up-right-from-square small"></i></a>
+    </p>
+    <p class="mb-0 text-muted small">
+        Ví dụ: "Lắp cầu nâng 2 trụ cho xưởng sửa xe ở Bình Dương", "Đại tu máy Toyota Fortuner 2019",
+        "Sơn lại toàn bộ Mazda CX-5 sau va quệt". Không dùng thì cứ để trống, website vẫn chạy bình thường.
+    </p>
+</div>
+
 <div class="card card-outline card-primary">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-briefcase mr-2"></i>{{$page_name}}</h3>
@@ -52,7 +74,7 @@
                 </tr>
                 @endforeach
             @else
-                <tr><td colspan="6" class="text-center text-muted py-4"><i class="fas fa-inbox fa-2x d-block mb-2"></i> Chưa có dự án</td></tr>
+                <tr><td colspan="6" class="text-center text-muted py-4"><i class="fas fa-inbox fa-2x d-block mb-2"></i> Chưa có dự án nào. Bấm "Thêm dự án" để đưa công trình / xe đã làm lên website.</td></tr>
             @endif
             </tbody>
         </table>

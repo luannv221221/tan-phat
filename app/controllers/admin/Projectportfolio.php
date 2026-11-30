@@ -16,7 +16,7 @@ class Projectportfolio extends Controller {
 
     private $routeBase = 'du-an';
     private $labelOne  = 'dự án';
-    private $labelMany = 'Dự án / công trình';
+    private $labelMany = 'Dự án / công trình đã làm';
     private $viewDir   = 'admin/du-an';
 
     function __construct(){

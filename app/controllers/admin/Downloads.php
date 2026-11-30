@@ -18,7 +18,7 @@ class Downloads extends Controller {
 
     private $routeBase = 'downloads';
     private $labelOne  = 'tệp tải về';
-    private $labelMany = 'Tệp tải về';
+    private $labelMany = 'Tệp tải về cho khách';
     private $viewDir   = 'admin/downloads';
 
     function __construct(){
