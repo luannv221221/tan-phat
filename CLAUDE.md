@@ -71,6 +71,11 @@ PHP MVC tự viết, không framework (`core/`, `app/controllers|models|views`,
   3. Làm việc dưới danh nghĩa gara khác: `Model::trongGara($id, fn)`.
      `Model::epGara()` **không** có tác dụng trên web.
   Danh mục dùng chung + riêng: cờ `$_chungVaRieng` (`garage_id` NULL = chung).
+  Từ 30/11/2026 công ty có công tắc `garages.dung_chung_tong` (Sửa công ty): TẮT thì
+  `dkChungVaRieng()` / `locChungVaRieng()` chỉ trả dòng riêng của công ty. Model nào
+  KHÔNG được theo công tắc (kế toán: gán riêng ở nút 📘) đặt
+  `$_theoCongTacDungChung = false`. Truy vấn tự viết đọc dòng `garage_id IS NULL`
+  phải hỏi công tắc này — xem `PartsModel`.
   Chốt chặn: `tests/CachLyGaraTest.php`.
 - Màn chỉ của Tân Phát: cờ `chi_tan_phat`. Menu gọn của kho tổng là **bản thử**:
   `_KHO_TONG_MENU_GON` trong `config.php`, đổi `false` là về như cũ.

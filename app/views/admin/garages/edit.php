@@ -50,7 +50,7 @@ $soTat        = function($k) use ($tkTat){ return isset($tkTat[$k]) ? (int) $tkT
                         hãng sản xuất, xuất xứ, đơn vị tính, thông số kỹ thuật), hãng bảo hiểm của công ty tổng
                         cộng với dữ liệu riêng của mình.
                         <b>Tắt</b>: công ty chỉ thấy dữ liệu <b>của chính mình</b> — hàng hoá và danh mục của công ty
-                        tổng biến khỏi mọi danh sách, ô chọn khi lập phiếu (báo giá, hoá đơn, đơn mua, nhập / xuất /
+                        tổng biến khỏi mọi danh sách, ô chọn khi lập phiếu (đơn bán, hoá đơn, đơn mua, nhập / xuất /
                         kiểm kê / chuyển kho, tồn kho đầu kỳ), tìm kiếm, bảng tính giá, Danh mục của công ty và website
                         của công ty; không đặt hàng kho tổng được. Chứng từ cũ có hàng của công ty tổng vẫn mở, in được.
                         <br><b>Không theo công tắc này:</b> danh mục kế toán (tài khoản, loại phiếu — gán riêng ở nút
@@ -75,7 +75,7 @@ $soTat        = function($k) use ($tkTat){ return isset($tkTat[$k]) ? (int) $tkT
                             <li><b>{{$soTat('ton_kho')}}</b> mặt hàng còn tồn trong kho của công ty — biến khỏi ô chọn hàng khi xuất bán / xuất kho / chuyển kho.</li>
                             @endif
                             @if ($soTat('da_chon') > 0)
-                            <li><b>{{$soTat('da_chon')}}</b> mặt hàng đã chọn ở Danh mục của công ty — thôi hiện trên báo giá và website (bật lại là có lại).</li>
+                            <li><b>{{$soTat('da_chon')}}</b> mặt hàng đã chọn ở Danh mục của công ty — thôi hiện trên đơn bán và website (bật lại là có lại).</li>
                             @endif
                             @if ($soTat('xep_chung') > 0)
                             <li><b>{{$soTat('xep_chung')}}</b> hàng hoá riêng đang xếp vào danh mục / thương hiệu / đơn vị tính / thông số kỹ thuật của công ty tổng — sửa hàng đó thì phải chọn lại.</li>

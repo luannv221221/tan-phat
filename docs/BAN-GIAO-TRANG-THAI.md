@@ -9,9 +9,9 @@ tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này 
 | | |
 |---|---|
 | Nhánh | `ban-giao-khach` = `origin/ban-giao-khach`, cây sạch |
-| Đợt cuối | 26/11/2026 — Tân Phát gán / bỏ gán danh mục kế toán dùng chung theo từng công ty (Quản lý công ty › nút sổ 📘); chat tự nhận tin không F5. Trước đó 25/11 sửa theo file Tracking (mục 2a) |
-| Test | **5132 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 26/11/2026 sau khi làm gán danh mục kế toán |
-| Migration mới nhất | `000124` (`2026_11_26_000124_acc_shared_hidden.php`, bảng gán danh mục kế toán). Máy chủ đã chạy tới `000122`; **`000123` (chat đang gõ) + `000124` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Quên chạy thì code vẫn chạy: chỉ mất dòng "đang nhập…" và chưa lưu được việc gán |
+| Đợt cuối | 30/11/2026 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
+| Test | **5522 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 30/11/2026 sau khi gộp đủ 8 mục sheet `tracking2` |
+| Migration mới nhất | `000129` (`2026_11_30_000129_doi_tuong_phieu_kho.php`). Máy chủ đã chạy tới `000122`; **`000123` → `000129` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Cả 7 đều chỉ thêm cột cho phép NULL / có mặc định, thêm dòng, hoặc đổi chữ trong `modules` |
 
 Worktree cũ dọn được (đã merge hết vào `ban-giao-khach`): `.claude/worktrees/kind-mendel-d5ca2f`,
 `competent-herschel-09e8e5`, `sua-loi-khach-2511`, `agent-ab2024cf2229f66b0`,
@@ -20,6 +20,25 @@ Worktree cũ dọn được (đã merge hết vào `ban-giao-khach`): `.claude/w
 Apache ở máy local **không tự bật lại** khi phiên Claude cũ kết thúc. Chạy test thấy
 hàng loạt FAIL phần HTTP thì bật Apache trước (XAMPP Control Panel, hoặc chạy nền
 `C:\xampp\apache\bin\httpd.exe`).
+
+## 2b. Đợt 30/11/2026 — sheet `tracking2` của file Tracking
+
+Anh gửi lại file "Tracking-Todo-Funtion list.xlsx", bảo "xem sheet checking2 và fix" —
+file không có sheet đó, là sheet **`tracking2`** (8 mục, mỗi mục kèm ảnh chụp). Làm hết 8.
+
+| Commit | Mục | Việc | Migration |
+|---|---|---|---|
+| `de14e59` | 2 | Chữ "Báo giá" (chứng từ) → **"Đơn bán"** khắp quản trị + bản in "ĐƠN BÁN HÀNG". GIỮ "báo giá" khi là việc của người khác: khách web "gửi yêu cầu báo giá", NCC "chưa báo giá". Mã nội bộ + tiền tố số `BG-` giữ. Chốt: `DoiTenDonBanTest` (quét như GaraThanhCongTyTest) | 000126 (tên màn trong `modules`) |
+| `e9ae39a` | 3 | **Đơn bán đã Chấp nhận → nút "Phiếu xuất kho"**, lập nhiều lần, mỗi lần lấy phần còn lại; chặn vượt đơn / hàng ngoài đơn. **Hoá đơn từ đơn đã xuất kho chỉ trừ kho phần chưa xuất**, giá vốn phần đã xuất lấy theo phiếu (báo cáo lãi gộp đọc giá vốn từ hoá đơn). Hoá đơn của đơn đã ghi sổ → khoá lập / ghi sổ / huỷ phiếu xuất của đơn. Test `XuatKhoTheoDonBanTest` | 000127 (`goods_issues.quotation_id`) |
+| `1f9cfb7` | 4 | Đối tượng phiếu xuất / nhập **chọn giống thu / chi** (Khách–NCC / Nhân viên / Khác gõ tay), chụp tên vào `partner_name`. Hàm chung `o_doi_tuong_phieu_kho()` / `doc_doi_tuong_phieu_kho()` | 000129 (`dt_loai`, `user_id`) |
+| `8797704` | 1 | Thanh trượt ngang **ghim ở đầu bảng**, đi theo khi cuộn (mọi `.table-responsive`, `admin.js`) | — |
+| `1267ad1` | 5 | Người dùng + Nhóm: bảng không nằm trong khung trượt nên **cả trang** trượt ngang, nút "×" rơi đè bảng → sửa; **bỏ cột Công ty** (Tân Phát xem lẫn nhiều công ty thì tên công ty là dòng nhỏ dưới tên) | — |
+| `e46f863` | 7 | Dự án / Tệp tải về: khung "Màn này để làm gì?" + link trang khách. Tên trên menu trái CHƯA đổi (nằm trong `modules`, cần migration) | — |
+| `25ae670` | 6 | **Báo cáo nhập xuất tồn** (nhóm Kho, dưới Tồn kho): đầu kỳ / nhập / xuất / cuối kỳ theo thẻ kho, 3 thẻ tổng, Số lượng / Giá trị; "Tất cả kho" thì chuyển kho nội bộ không thổi phồng nhập / xuất | 000128 (module + quyền xem) |
+| `0190464` | 8 | **Công tắc "Cho dùng chung dữ liệu từ tổng"** ở Sửa công ty: TẮT thì công ty không thấy hàng hoá / danh mục của tổng (cả nguồn "Kho tổng" khi lập đơn bán, website). Chứng từ cũ vẫn mở / in đúng. Kế toán + danh mục xe KHÔNG theo công tắc (lý do trong commit) | 000125 (`garages.dung_chung_tong`) |
+
+Mục 6 / 8 / 1+5+7 do trợ lý làm song song trên nhánh riêng rồi gộp; mục 2 / 3 / 4 làm tại
+phiên chính.
 
 ## 2a. Đợt 25/11/2026 — file "Tracking-Todo-Funtion list.xlsx" của khách
 
@@ -114,7 +133,10 @@ trên form); hai ghi chú chờ khách — xem mục 5.
    Khi anh gửi ảnh / báo xong một bước: đo lại từ ngoài (`nslookup <tên> 8.8.8.8`,
    `curl`, `openssl s_client -connect eteksofts.vn:443 -servername <tên>`) trước khi
    bảo anh làm bước sau.
-2. ~~Đẩy đợt 25/11 lên máy chủ~~ **XONG 25/11** (mục 3). Ghi lại cách làm: 8 migration `000114` → `000121` (đều chỉ thêm cột /
+2. **Đẩy đợt 26/11 + 30/11 lên máy chủ — CHƯA.** 7 migration `000123` → `000129` chạy
+   TRƯỚC (đều chạy được khi code cũ còn chạy), rồi mới `git pull`. Thiếu `000125`,
+   `000127` hay `000129` mà đã đẩy code thì có màn lỗi thiếu cột.
+   ~~Đẩy đợt 25/11 lên máy chủ~~ **XONG 25/11** (mục 3). Ghi lại cách làm: 8 migration `000114` → `000121` (đều chỉ thêm cột /
    thêm dòng / điền dữ liệu, chạy được khi code cũ còn chạy). Lệnh đúng thứ tự ở
    `deploy/CHUYEN-TEN-MIEN-ETEKSOFTS.md` Bước 2 (`git checkout origin/ban-giao-khach --
    database/migrations` → `migrate.php` → `git pull --ff-only`).
