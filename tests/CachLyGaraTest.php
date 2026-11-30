@@ -456,6 +456,11 @@ $manRiengGara = [
     'sales-invoices' => 3, 'stock-takes' => 4, 'the-kho' => 4, 'ton-kho' => 4, 'ton-kho-lau' => 4,
     'transfers' => 4, 'users' => 5, 'vehicles' => 2, 'warehouse-locations' => 4, 'warehouses' => 4,
     'warranty' => 2,
+    /* Bao cao nhap xuat ton (migration 000128) — doc the kho nhu ton-kho /
+       the-kho, gioi han vao kho cua cong ty (khoCuaGara). Phu o buoc 4 duoi
+       day, ke ca khi sua ?warehouse_id= thanh kho cua cong ty khac; test rieng
+       o BaoCaoNhapXuatTonTest. */
+    'bao-cao-nhap-xuat-ton' => 4,
     /* Hai màn Kế toán mới dựng CHỖ ĐỨNG (migration 000082): chưa có bảng số
        liệu riêng nên chưa có gì mà rò. Số 0 = CHƯA phủ test dò rò rỉ; dựng
        nghiệp vụ thật thì đổi sang bước tương ứng và viết test cách ly. */
@@ -1091,6 +1096,7 @@ foreach (['warehouses', 'goods-receipts', 'goods-issues', 'stock-takes', 'transf
           'ton-kho', "ton-kho?warehouse_id=$khoAId", 'ton-kho-lau', "ton-kho-lau?warehouse_id=$khoAId",
           "the-kho?part_id=$ptTong", "the-kho?part_id=$ptTong&warehouse_id=$khoAId",
           "bien-dong-ton?part_id=$ptTong", "bien-dong-ton?part_id=$ptTong&warehouse_id=$khoAId",
+          'bao-cao-nhap-xuat-ton', "bao-cao-nhap-xuat-ton?warehouse_id=$khoAId", "bao-cao-nhap-xuat-ton?warehouse_id=$khoAId&xem=gia_tri",
           'goods-receipts/add', 'goods-issues/add', 'transfers/add', 'stock-takes/add', 'warehouse-locations/add',
           "sales-invoices/copy-lines/$hdBId?tu=hoadon&warehouse_id=$khoAId"] as $url){
     $r = $get($url);

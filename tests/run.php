@@ -114,6 +114,7 @@ $tests = [
     'ChatTuNhanTinTest.php'       => 'CHAT — nhan vien tu nhan tin khong F5, tra loi AJAX, dang nhap hai chieu, poll khong gia han phien',
     'GanDanhMucKeToanTest.php'    => 'KE TOAN — Tan Phat gan / bo gan tai khoan + loai phieu dung chung cho tung cong ty',
     'GiaiThichDuAnTaiVeTest.php'  => 'WEBSITE — man Du an / Tep tai ve co hop "Man nay de lam gi?" + link trang khach',
+    'BaoCaoNhapXuatTonTest.php'   => 'KHO — bao cao nhap xuat ton: dau ky / nhap / xuat / cuoi ky theo the kho, rieng tung cong ty',
 ];
 
 $php      = PHP_BINARY;

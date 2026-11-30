@@ -324,6 +324,9 @@ Route::group('admin', function(){
    Route::get('warehouse-locations/delete/(\d+)', 'admin/warehouselocations/delete/$1');
    Route::get('ton-kho-lau', 'admin/tonkholau');
    Route::get('bien-dong-ton', 'admin/biendongton');
+   /* Bao cao nhap xuat ton (muc 6 file khach, 30/11/2026) — chi xem: dau ky /
+      nhap / xuat / cuoi ky theo khoang ngay, doc tu the kho (stock_cards). */
+   Route::get('bao-cao-nhap-xuat-ton', 'admin/baocaonhapxuatton');
 
    /* =========================================================
     * BÁN HÀNG (SAL) — khép vòng doanh thu + công nợ khách

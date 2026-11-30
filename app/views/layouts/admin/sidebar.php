@@ -95,7 +95,10 @@ $menuGroups = [
        đúng MỘT LẦN lúc mở sổ, không phải việc hằng ngày — mà menu này xếp theo
        tần suất dùng thật. Đặt lên đầu thì ngày nào cũng phải đọc lướt qua một
        mục không bao giờ bấm nữa. Đúng thứ tự khách vẽ trong cây Kho hàng. */
-    'Kho'                => ['dat-hang-kho-tong', 'goods-receipts', 'goods-issues', 'transfers', 'stock-takes', 'ton-kho', 'ton-kho-lau', 'bien-dong-ton', 'the-kho', 'ton-kho-dau-ky', 'warehouses', 'warehouse-locations'],
+    /* `bao-cao-nhap-xuat-ton` (30/11/2026) đứng NGAY SAU `ton-kho`: Tồn kho là
+       tồn hôm nay, Nhập xuất tồn là tồn theo kỳ — cùng một câu hỏi nhìn theo
+       hai mốc thời gian, nên đứng liền nhau. */
+    'Kho'                => ['dat-hang-kho-tong', 'goods-receipts', 'goods-issues', 'transfers', 'stock-takes', 'ton-kho', 'bao-cao-nhap-xuat-ton', 'ton-kho-lau', 'bien-dong-ton', 'the-kho', 'ton-kho-dau-ky', 'warehouses', 'warehouse-locations'],
     // `garage-catalog` đứng ngay sau `services`: nó là danh mục hàng hoá nhìn
     // từ phía một gara, nên thuộc nhóm Hàng hoá chứ không phải nhóm Hệ thống.
     /* `part-prices` ĐÃ CHUYỂN SANG NHÓM KẾ TOÁN (13/11/2026) — xem ghi chú ở

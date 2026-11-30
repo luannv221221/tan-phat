@@ -571,4 +571,187 @@ class StocksModel extends Model {
         if (empty($row)) return ['qty' => 0.0, 'value' => 0.0];
         return ['qty' => (float) $row['balance_qty'], 'value' => (float) $row['balance_value']];
     }
+
+    // ---------- Báo cáo nhập xuất tồn (mục 6 file khách, 30/11/2026) ----------
+
+    /** Ô "Trạng thái tồn kho" của báo cáo nhập xuất tồn: khoá => nhãn */
+    public static $trangThaiNxt = [
+        'tat_ca'    => 'Tất cả hàng hoá',
+        'con_ton'   => 'Còn tồn',
+        'het_hang'  => 'Hết hàng',
+        'phat_sinh' => 'Có phát sinh trong kỳ',
+    ];
+
+    /**
+     * NHẬP XUẤT TỒN theo kỳ [$tu, $den] — mỗi mặt hàng một dòng:
+     *   Đầu kỳ  = số dư trên thẻ kho NGAY TRƯỚC $tu (đúng luật getBalanceBefore:
+     *             thẻ cuối cùng có move_date < $tu, cộng từng kho)
+     *   Nhập / Xuất = phát sinh trên thẻ kho trong [$tu, $den]
+     *   Cuối kỳ = Đầu kỳ + Nhập − Xuất
+     * Cả số lượng (`*_sl`) lẫn giá trị (`*_gt`).
+     *
+     * ĐỌC `stock_cards`, KHÔNG đọc các bảng phiếu. Mọi chứng từ ghi sổ (phiếu
+     * nhập / xuất, hoá đơn bán, chuyển kho, kiểm kê, đơn web, tồn kho đầu kỳ)
+     * đều đi qua applyIn/applyOut ở trên; phiếu nháp chưa có thẻ, huỷ ghi sổ
+     * thì reverseDoc() xoá thẻ. Nên "chỉ chứng từ đã ghi sổ" là tự nhiên đúng,
+     * và không có nơi thứ hai tính ra một con số khác.
+     *
+     * GIÁ TRỊ = giá thẻ kho đã ghi lúc ghi sổ (`unit_cost`): dòng nhập là giá
+     * nhập, dòng xuất là giá vốn BÌNH QUÂN GIA QUYỀN lúc xuất. Không tính lại
+     * giá vốn kiểu nào khác. Đầu kỳ lấy `balance_value` của thẻ.
+     *
+     * CHUYỂN KHO (transfer_out / transfer_in, xem Transfers::DT_OUT/DT_IN):
+     *   - Xem MỘT kho: chuyển đến là Nhập, chuyển đi là Xuất của kho đó.
+     *   - Xem TẤT CẢ kho: hàng không vào, không ra khỏi công ty — chỉ phần
+     *     CHÊNH giữa hai chân phiếu mới tính (cùng một phiếu, cùng giá vốn nên
+     *     gần như luôn bằng 0). Không bù trừ thì chuyển 100 cái qua lại giữa
+     *     hai kho là Nhập 100, Xuất 100 dù công ty chẳng mua bán gì.
+     *
+     * Mặt hàng có mặt khi đã từng có thẻ kho trong phạm vi kho tới $den. Mã chỉ
+     * có phát sinh SAU $den thì chưa tồn tại trong kỳ, không hiện.
+     *
+     * CÁCH LY: chỉ kho CỦA CÔNG TY làm việc (khoCuaGara); hỏi một kho của công
+     * ty khác qua ?warehouse_id= thì trả rỗng — không lặng lẽ đổi sang "tất cả".
+     *
+     * @return array các dòng, xếp theo tên hàng
+     */
+    public function nhapXuatTon($tu, $den, $warehouseId = 0, $keyword = '', $trangThai = 'tat_ca'){
+        $tu  = substr(trim((string) $tu), 0, 10);
+        $den = substr(trim((string) $den), 0, 10);
+        if ($tu === '')  $tu  = '1000-01-01';
+        if ($den === '') $den = '9999-12-31';
+        if ($tu > $den){ $t = $tu; $tu = $den; $den = $t; }
+        if (!isset(self::$trangThaiNxt[$trangThai])) $trangThai = 'tat_ca';
+
+        // Kho trong phạm vi: null = mọi kho (dòng lệnh chưa ép công ty)
+        $ds = $this->khoCuaGara();
+        $warehouseId = (int) $warehouseId;
+        if ($warehouseId > 0){
+            if ($ds !== null && !in_array($warehouseId, $ds, true)) return [];
+            $kho = [$warehouseId];
+        } else {
+            $kho = $ds;
+        }
+        if ($kho !== null && empty($kho)) return [];
+
+        $dkKho = function($bi = '') use ($kho){
+            if ($kho === null) return ['1 = 1', []];
+            $cot = ($bi !== '' ? '`' . $bi . '`.' : '') . '`warehouse_id`';
+            return [$cot . ' IN (' . implode(',', array_fill(0, count($kho), '?')) . ')', array_values($kho)];
+        };
+
+        /* 1. Mặt hàng: đã từng có thẻ kho trong phạm vi tới $den (+ ô tìm) */
+        list($dk, $bd) = $dkKho('c');
+        $sql = 'SELECT `p`.`id`, `p`.`code`, `p`.`name`, `p`.`oem_code`, `u`.`name` AS `unit_name`
+                  FROM `parts` `p`
+                  LEFT JOIN `part_units` `u` ON `u`.`id` = `p`.`unit_id`
+                 WHERE `p`.`id` IN (SELECT DISTINCT `c`.`part_id` FROM `stock_cards` `c`
+                                     WHERE `c`.`move_date` <= ? AND ' . $dk . ')';
+        $bdHang = array_merge([$den], $bd);
+        $keyword = trim((string) $keyword);
+        if ($keyword !== ''){
+            $sql .= ' AND (`p`.`name` LIKE ? OR `p`.`code` LIKE ? OR `p`.`oem_code` LIKE ?)';
+            $like = '%' . $keyword . '%';
+            array_push($bdHang, $like, $like, $like);
+        }
+        $hang = $this->getRaw($sql . ' ORDER BY `p`.`name` ASC, `p`.`id` ASC', $bdHang);
+        if (empty($hang)) return [];
+
+        /* 2. Đầu kỳ: thẻ cuối cùng TRƯỚC $tu của từng (kho, hàng), cộng theo hàng */
+        list($dk, $bd) = $dkKho();
+        $dau = [];
+        foreach ((array) $this->getRaw(
+            'SELECT `c`.`part_id`, SUM(`c`.`balance_qty`) AS `sl`, SUM(`c`.`balance_value`) AS `gt`
+               FROM `stock_cards` `c`
+               JOIN (SELECT MAX(`id`) AS `id` FROM `stock_cards`
+                      WHERE `move_date` < ? AND ' . $dk . '
+                      GROUP BY `warehouse_id`, `part_id`) `m` ON `m`.`id` = `c`.`id`
+              GROUP BY `c`.`part_id`', array_merge([$tu], $bd)) as $r){
+            $dau[(int) $r['part_id']] = $r;
+        }
+
+        /* 3. Phát sinh trong kỳ; chuyển kho tách riêng để bù trừ khi xem mọi kho */
+        $ck = "`doc_type` IN ('transfer_out', 'transfer_in')";
+        $ps = [];
+        foreach ((array) $this->getRaw(
+            "SELECT `part_id`,
+                    SUM(CASE WHEN $ck THEN 0 ELSE `qty_in` END)                AS `nhap_sl`,
+                    SUM(CASE WHEN $ck THEN 0 ELSE `qty_in` * `unit_cost` END)  AS `nhap_gt`,
+                    SUM(CASE WHEN $ck THEN 0 ELSE `qty_out` END)               AS `xuat_sl`,
+                    SUM(CASE WHEN $ck THEN 0 ELSE `qty_out` * `unit_cost` END) AS `xuat_gt`,
+                    SUM(CASE WHEN $ck THEN `qty_in` ELSE 0 END)                AS `ck_vao_sl`,
+                    SUM(CASE WHEN $ck THEN `qty_in` * `unit_cost` ELSE 0 END)  AS `ck_vao_gt`,
+                    SUM(CASE WHEN $ck THEN `qty_out` ELSE 0 END)               AS `ck_ra_sl`,
+                    SUM(CASE WHEN $ck THEN `qty_out` * `unit_cost` ELSE 0 END) AS `ck_ra_gt`
+               FROM `stock_cards`
+              WHERE `move_date` >= ? AND `move_date` <= ? AND $dk
+              GROUP BY `part_id`", array_merge([$tu, $den], $bd)) as $r){
+            $ps[(int) $r['part_id']] = $r;
+        }
+
+        $motKho = $warehouseId > 0;
+        $so = function($x, $le){ $x = round((float) $x, $le); return abs($x) < 1e-9 ? 0.0 : $x; };
+
+        $out = [];
+        foreach ($hang as $h){
+            $id = (int) $h['id'];
+            $d  = isset($dau[$id]) ? $dau[$id] : ['sl' => 0, 'gt' => 0];
+            $p  = isset($ps[$id]) ? $ps[$id] : null;
+
+            $nhapSl = 0.0; $nhapGt = 0.0; $xuatSl = 0.0; $xuatGt = 0.0;
+            if ($p !== null){
+                $nhapSl = (float) $p['nhap_sl']; $nhapGt = (float) $p['nhap_gt'];
+                $xuatSl = (float) $p['xuat_sl']; $xuatGt = (float) $p['xuat_gt'];
+                if ($motKho){
+                    $nhapSl += (float) $p['ck_vao_sl']; $nhapGt += (float) $p['ck_vao_gt'];
+                    $xuatSl += (float) $p['ck_ra_sl'];  $xuatGt += (float) $p['ck_ra_gt'];
+                } else {
+                    $chenhSl = (float) $p['ck_vao_sl'] - (float) $p['ck_ra_sl'];
+                    $chenhGt = (float) $p['ck_vao_gt'] - (float) $p['ck_ra_gt'];
+                    if ($chenhSl > 0) $nhapSl += $chenhSl; else $xuatSl -= $chenhSl;
+                    if ($chenhGt > 0) $nhapGt += $chenhGt; else $xuatGt -= $chenhGt;
+                }
+            }
+
+            $dong = [
+                'part_id'   => $id,
+                'code'      => $h['code'],
+                'name'      => $h['name'],
+                'oem_code'  => $h['oem_code'],
+                'unit_name' => $h['unit_name'],
+                'dau_sl'    => $so($d['sl'], 3),
+                'dau_gt'    => $so($d['gt'], 2),
+                'nhap_sl'   => $so($nhapSl, 3),
+                'nhap_gt'   => $so($nhapGt, 2),
+                'xuat_sl'   => $so($xuatSl, 3),
+                'xuat_gt'   => $so($xuatGt, 2),
+            ];
+            $dong['cuoi_sl'] = $so($dong['dau_sl'] + $dong['nhap_sl'] - $dong['xuat_sl'], 3);
+            $dong['cuoi_gt'] = $so($dong['dau_gt'] + $dong['nhap_gt'] - $dong['xuat_gt'], 2);
+
+            if ($trangThai === 'con_ton'   && !($dong['cuoi_sl'] > 0)) continue;
+            if ($trangThai === 'het_hang'  && $dong['cuoi_sl'] > 0)    continue;
+            if ($trangThai === 'phat_sinh' && $dong['nhap_sl'] == 0 && $dong['xuat_sl'] == 0
+                                           && $dong['nhap_gt'] == 0 && $dong['xuat_gt'] == 0) continue;
+            $out[] = $dong;
+        }
+        return $out;
+    }
+
+    /**
+     * Cộng các dòng nhapXuatTon() cho ba thẻ đầu màn + dòng tổng: số mã còn tồn
+     * (cuối kỳ > 0) và tổng từng cột. Cộng trên CẢ BỘ LỌC, không phải trang
+     * đang xem — cộng mỗi trang đầu thì con số sai mà nhìn không ra.
+     */
+    public function tongNhapXuatTon(array $rows){
+        $cot = ['dau_sl', 'dau_gt', 'nhap_sl', 'nhap_gt', 'xuat_sl', 'xuat_gt', 'cuoi_sl', 'cuoi_gt'];
+        $t   = ['con_ton' => 0];
+        foreach ($cot as $c) $t[$c] = 0.0;
+        foreach ($rows as $r){
+            foreach ($cot as $c) $t[$c] += (float) $r[$c];
+            if ((float) $r['cuoi_sl'] > 0) $t['con_ton']++;
+        }
+        foreach ($cot as $c) $t[$c] = round($t[$c], substr($c, -2) === 'sl' ? 3 : 2);
+        return $t;
+    }
 }
