@@ -100,6 +100,12 @@ $nhanVat   = count($__mucThue) > 1 ? 'nhiều mức'
         <?php else: ?>
         <code><?php echo e($bgCua['quote_no']); ?></code>
         <?php endif; ?>
+        <?php if (!empty($phieuXuatDon)): ?>
+        <span class="small text-muted ml-2">
+            · đơn đã xuất kho qua <?php echo e(implode(', ', array_column($phieuXuatDon, 'issue_no'))); ?> —
+            ghi sổ hoá đơn chỉ trừ kho phần chưa xuất, giá vốn phần đã xuất lấy theo phiếu.
+        </span>
+        <?php endif; ?>
     </div>
     <?php endif; ?>
 </div>

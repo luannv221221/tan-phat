@@ -299,6 +299,12 @@ class Salesinvoices extends Controller {
         $this->__data['content']['baoGia'] = !empty($item['quotation_id'])
             ? $this->model('QuotationsModel')->getDetail((int) $item['quotation_id'])
             : null;
+        /* Phiếu xuất ĐÃ GHI SỔ của đơn đó: hoá đơn chỉ trừ kho phần chưa xuất
+           (post()) — nói ra để tồn kho không đứng yên mà không ai hiểu vì sao. */
+        $this->__data['content']['phieuXuatDon'] = !empty($this->__data['content']['baoGia'])
+            ? array_values(array_filter((array) $this->model('GoodsIssuesModel')->theoDonBan((int) $item['quotation_id']),
+                                        function($px){ return (int) $px['status'] === 1; }))
+            : [];
         $this->__data['content']['msg']       = Session::flash('msg');
         /* THIẾU DÒNG NÀY thì mọi lỗi của post() / unpost() / issueEinvoice()
            bị nuốt im lặng — kể cả "Tồn không đủ để xuất bán" và "phải chọn
@@ -363,11 +369,22 @@ class Salesinvoices extends Controller {
            cho cả bước kiểm lẫn bước ghi sổ, để hai bước không lệch nhau. */
         $loai = $this->__part->loaiTheoId(array_column($items, 'part_id'));
 
+        /* HÀNG ĐÃ XUẤT QUA PHIẾU XUẤT CỦA ĐƠN BÁN (khách 30/11/2026: đơn bán chốt
+           xong lập được nhiều phiếu xuất kho). Phiếu xuất ghi sổ đã TRỪ KHO phần
+           đó; hoá đơn trừ thêm là trừ hai lần. Mỗi dòng tách làm hai:
+             'phieu' — lấy từ phần đã xuất: không đụng kho, giá vốn lấy của phiếu;
+             'kho'   — phần còn lại: trừ kho + giá vốn bình quân như cũ.
+           Báo cáo lãi gộp đọc giá vốn từ HOÁ ĐƠN, nên phần 'phieu' vẫn phải mang
+           giá vốn vào đây — chỉ là không sinh thẻ kho. Hoá đơn không lập từ đơn
+           bán (hay đơn chưa có phiếu xuất ghi sổ) thì 'phieu' = 0: y như trước. */
+        $tach = $this->tachTheoPhieuXuat($item, $items, $loai);
+
         // Hoá đơn để trống kho nhưng lại có hàng thật -> không biết trừ ở đâu.
         // Xảy ra khi hoá đơn lập lúc chỉ có dịch vụ, sau đó thêm dòng hàng vào.
         $canKho = false;
         foreach ($items as $it){
-            if (PartsModel::coKho($loai[(int) $it['part_id']] ?? PartsModel::LOAI_PHU_TUNG)){ $canKho = true; break; }
+            if (PartsModel::coKho($loai[(int) $it['part_id']] ?? PartsModel::LOAI_PHU_TUNG)
+                && $tach[(int) $it['id']]['kho'] > 1e-9){ $canKho = true; break; }
         }
         if ($canKho && $wh <= 0){
             Session::flash('msgError', 'Hoá đơn có hàng hoá nên phải chọn kho xuất trước khi ghi sổ.');
@@ -379,7 +396,8 @@ class Salesinvoices extends Controller {
         foreach ($items as $it){
             $pid = (int) $it['part_id'];
             if (!PartsModel::coKho($loai[$pid] ?? PartsModel::LOAI_PHU_TUNG)) continue;
-            $need[$pid] = ($need[$pid] ?? 0) + (float) $it['quantity'];
+            if ($tach[(int) $it['id']]['kho'] <= 1e-9) continue;          // đã xuất qua phiếu
+            $need[$pid] = ($need[$pid] ?? 0) + $tach[(int) $it['id']]['kho'];
         }
         $short = [];
         foreach ($need as $partId => $qty){
@@ -399,13 +417,13 @@ class Salesinvoices extends Controller {
         $no   = $item['invoice_no'];
 
         // Chặn ghi sổ lùi ngày — báo trước cho tử tế, engine cũng chặn lần nữa.
-        $lui = $this->__stock->kiemLuiNgay($wh, array_column($items, 'part_id'), $date, $this->__part);
+        $lui = $this->__stock->kiemLuiNgay($wh, array_keys($need), $date, $this->__part);
         if (!empty($lui)){
             Session::flash('msgError', 'Hoá đơn đề ngày cũ hơn phát sinh đã có, sẽ làm sai tồn đầu kỳ của báo cáo: ' . implode('; ', $lui));
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
 
-        $this->__model->transaction(function($db) use ($id, $item, $items, $wh, $date, $no, $loai){
+        $this->__model->transaction(function($db) use ($id, $item, $items, $wh, $date, $no, $loai, $tach){
             /* THUẾ GTGT ĐẦU RA (Có 3331 — báo cáo đọc `tax_amount`) = TỔNG THUẾ
                TỪNG DÒNG (khách 25/11/2026). Bản cũ tính lại thuế suất đầu phiếu
                x tổng ngay lúc ghi sổ: hoá đơn có dòng 8% lẫn 10% sẽ ghi sai thuế.
@@ -425,10 +443,15 @@ class Salesinvoices extends Controller {
                     continue;
                 }
 
-                $avg = $this->__stock->applyOut($wh, $pid, (float) $it['quantity'],
-                    self::DOC_TYPE, $id, $no, $date, $it['note']);
-                $costAmt = round((float) $it['quantity'] * $avg, 2);
-                $this->__itemModel->setCost((int) $it['id'], $avg, $costAmt);
+                $t = $tach[(int) $it['id']];
+                $costAmt = round($t['phieu'] * $t['gia_phieu'], 2);
+                if ($t['kho'] > 1e-9){
+                    $avg = $this->__stock->applyOut($wh, $pid, $t['kho'],
+                        self::DOC_TYPE, $id, $no, $date, $it['note']);
+                    $costAmt += round($t['kho'] * $avg, 2);
+                }
+                $sl = (float) $it['quantity'];
+                $this->__itemModel->setCost((int) $it['id'], $sl > 0 ? round($costAmt / $sl, 2) : 0, $costAmt);
                 $subtotal += (float) $it['amount'];
                 $cost     += $costAmt;
             }
@@ -480,7 +503,10 @@ class Salesinvoices extends Controller {
                 // Dịch vụ lúc ghi sổ không sinh thẻ kho nên cũng không có gì để
                 // đảo. Gọi reverseDoc cho nó là tự đẻ ra một dòng `stocks` với
                 // số lượng 0 — rác trong báo cáo tồn.
-                if (PartsModel::coKho($loaiHuy[$pid] ?? PartsModel::LOAI_PHU_TUNG)){
+                /* Hàng đã xuất hết qua phiếu xuất của đơn bán thì lúc ghi sổ hoá
+                   đơn KHÔNG sinh thẻ kho (xem post()) — không có gì để đảo. */
+                if (PartsModel::coKho($loaiHuy[$pid] ?? PartsModel::LOAI_PHU_TUNG)
+                    && $this->__stock->coThe($wh, $pid, self::DOC_TYPE, $id)){
                     $this->__stock->reverseDoc($wh, $pid, self::DOC_TYPE, $id);
                 }
                 $this->__itemModel->setCost((int) $it['id'], 0, 0);
@@ -930,6 +956,33 @@ class Salesinvoices extends Controller {
                         'vat_gui' => isset($vats[$i]) ? $vats[$i] : null];
         }
         return $lines;
+    }
+
+    /**
+     * Tách mỗi dòng hàng có kho: phần đã xuất qua phiếu xuất (ĐÃ GHI SỔ) của đơn
+     * bán gốc và phần còn phải trừ kho. Lấy dần theo thứ tự dòng — cùng mặt hàng
+     * hai dòng thì dòng trước lấy trước.
+     * @return array [item_id => ['phieu' => sl, 'kho' => sl, 'gia_phieu' => giá vốn đơn vị của phiếu]]
+     */
+    private function tachTheoPhieuXuat($item, array $items, array $loai){
+        $daXuat = !empty($item['quotation_id'])
+            ? $this->model('GoodsIssuesModel')->daXuatTheoDon((int) $item['quotation_id'], true) : [];
+        $con = [];
+        foreach ($daXuat as $pid => $r) $con[$pid] = $r['sl'];
+
+        $ra = [];
+        foreach ($items as $it){
+            $pid = (int) $it['part_id'];
+            $sl  = (float) $it['quantity'];
+            $lay = 0.0;
+            if (PartsModel::coKho($loai[$pid] ?? PartsModel::LOAI_PHU_TUNG) && !empty($con[$pid])){
+                $lay = min($sl, max(0.0, $con[$pid]));
+                $con[$pid] -= $lay;
+            }
+            $gia = (!empty($daXuat[$pid]) && $daXuat[$pid]['sl'] > 0) ? $daXuat[$pid]['gv'] / $daXuat[$pid]['sl'] : 0.0;
+            $ra[(int) $it['id']] = ['phieu' => $lay, 'kho' => max(0.0, $sl - $lay), 'gia_phieu' => $gia];
+        }
+        return $ra;
     }
 
     private function fmtQty($n){ return rtrim(rtrim(number_format((float) $n, 3, '.', ''), '0'), '.'); }

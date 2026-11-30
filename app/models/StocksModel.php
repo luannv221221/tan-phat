@@ -310,6 +310,22 @@ class StocksModel extends Model {
     }
 
     /**
+     * Phiếu này có sinh thẻ kho cho (kho, phụ tùng) không. Hoá đơn lập từ đơn
+     * bán đã xuất kho qua phiếu xuất thì có dòng KHÔNG trừ kho (30/11/2026) —
+     * huỷ ghi sổ phải bỏ qua dòng đó thay vì đảo một phát sinh không có.
+     */
+    public function coThe($warehouseId, $partId, $docType, $docId){
+        $r = $this->table('stock_cards')
+            ->select('`id`')
+            ->where('warehouse_id', '=', (int) $warehouseId)
+            ->where('part_id', '=', (int) $partId)
+            ->where('doc_type', '=', $docType)
+            ->where('doc_id', '=', (int) $docId)
+            ->first();
+        return !empty($r);
+    }
+
+    /**
      * Đảo phát sinh của 1 phiếu cho (kho, phụ tùng): xoá thẻ kho của phiếu,
      * khôi phục tồn về số dư của thẻ liền trước. Giả định đã kiểm isLastMovement.
      */

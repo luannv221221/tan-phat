@@ -97,7 +97,19 @@ $tabs = [
         $hdCua     = !empty($hoaDon) ? $hoaDon : null;
         $daTuChoi  = isset($item['status']) && $item['status'] === 'rejected';
         $urlThemHd = route('admin/sales-invoices/add');
+
+        /* PHIẾU XUẤT KHO THEO ĐƠN (khách 30/11/2026): chỉ mời bấm khi đơn đã
+           chốt, còn hàng chưa xuất, hoá đơn của đơn chưa ghi sổ và người dùng
+           được thêm phiếu xuất. Quotations::xuatKho() kiểm lại đủ cả bốn. */
+        $conHang   = 0.0;
+        foreach ((array) (isset($conLai) ? $conLai : []) as $cl) $conHang += (float) $cl['con'];
+        $hdGhiSo   = !empty($hdCua) && (int) $hdCua['status'] === 1;
+        $moiXuat   = isset($item['status']) && $item['status'] === 'accepted' && $conHang > 0 && !$hdGhiSo
+                     && route('admin/goods-issues/add') !== false;
         ?>
+        <?php if ($moiXuat): ?>
+        <a href="<?php echo e(_WEB_URL . '/admin/' . $routeBase . '/xuat-kho/' . (int) $item['id']); ?>" onclick="return confirm('Lập phiếu xuất kho (nháp) với số lượng còn lại của đơn này?')" class="btn btn-sm btn-outline-primary ml-1"><i class="fas fa-dolly mr-1"></i> Phiếu xuất kho</a>
+        <?php endif; ?>
         <?php if (!empty($hdCua)): ?>
             <?php $urlHdCua = route('admin/sales-invoices/edit/' . (int) $hdCua['id']); ?>
             <span class="float-right">
@@ -115,6 +127,61 @@ $tabs = [
         <?php endif; ?>
     </div>
 </div>
+
+<?php
+/* XUẤT KHO THEO ĐƠN — từng mặt hàng đặt / đã xuất / còn lại + các phiếu xuất
+   đã lập. Hiện khi đơn đã chốt hoặc đã có phiếu (đơn đổi trạng thái sau khi
+   xuất vẫn phải thấy phiếu của nó). */
+$coPhieuXuat = !empty($phieuXuat);
+$hienXuatKho = ($coPhieuXuat || (isset($item['status']) && $item['status'] === 'accepted')) && !empty($conLai);
+?>
+<?php if ($hienXuatKho): ?>
+<div class="card card-outline card-info">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-dolly mr-2"></i>Xuất kho theo đơn</h3>
+        <div class="card-tools small text-muted pt-1">
+            <?php echo $conHang > 0 ? 'Còn hàng chưa xuất' : 'Đã xuất đủ'; ?>
+            <?php if (!empty($hdGhiSo)): ?>
+            · hoá đơn đã ghi sổ (đã tính phần chưa xuất)
+            <?php endif; ?>
+        </div>
+    </div>
+    <div class="card-body p-0">
+        <div class="table-responsive">
+            <table class="table table-sm mb-0">
+                <thead><tr><th>Hàng hoá</th><th class="text-right">Đặt</th><th class="text-right">Đã xuất</th><th class="text-right">Phiếu nháp</th><th class="text-right">Còn lại</th></tr></thead>
+                <tbody>
+                <?php foreach ($conLai as $cl): ?>
+                <tr>
+                    <td><code><?php echo e($cl['ma']); ?></code> <?php echo e($cl['ten']); ?></td>
+                    <td class="text-right"><?php echo e(GoodsIssuesModel::slGon($cl['dat'])); ?> <?php echo e($cl['dvt']); ?></td>
+                    <td class="text-right"><?php echo e(GoodsIssuesModel::slGon($cl['ghi_so'])); ?></td>
+                    <td class="text-right text-muted"><?php echo $cl['nhap'] > 0 ? e(GoodsIssuesModel::slGon($cl['nhap'])) : '—'; ?></td>
+                    <td class="text-right font-weight-bold<?php echo $cl['con'] > 0 ? ' text-primary' : ' text-success'; ?>"><?php echo e(GoodsIssuesModel::slGon($cl['con'])); ?></td>
+                </tr>
+                <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
+        <?php if ($coPhieuXuat): ?>
+        <div class="px-3 py-2 border-top small">
+            Phiếu xuất của đơn:
+            <?php foreach ($phieuXuat as $px): ?>
+            <?php $urlPx = route('admin/goods-issues/edit/' . (int) $px['id']); ?>
+            <span class="mr-2">
+                <?php if ($urlPx !== false): ?>
+                <a href="<?php echo e($urlPx); ?>"><code><?php echo e($px['issue_no']); ?></code></a>
+                <?php else: ?>
+                <code><?php echo e($px['issue_no']); ?></code>
+                <?php endif; ?>
+                <span class="badge badge-<?php echo (int) $px['status'] === 1 ? 'primary' : 'secondary'; ?>"><?php echo (int) $px['status'] === 1 ? 'Đã ghi sổ' : 'Nháp'; ?></span>
+            </span>
+            <?php endforeach; ?>
+        </div>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
 
 <form action="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" method="post">
     <?php echo csrf_field(); ?>

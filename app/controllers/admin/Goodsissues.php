@@ -136,6 +136,12 @@ class Goodsissues extends Controller {
         $this->__data['content']['items']     = $items;
         $this->__data['content']['stockMap']  = $stockMap;
         $this->__data['content']['voucher']   = null;
+        /* Phiếu lập từ đơn bán: nói ra đơn nào + phần còn lại của đơn (không
+           tính chính phiếu này) để người sửa biết được ghi tối đa bao nhiêu. */
+        $don = $this->donCua($item);
+        $this->__data['content']['donBan']    = $don;
+        $this->__data['content']['conLaiDon'] = !empty($don)
+            ? $this->__model->conLaiTheoDon((int) $don['id'], $this->dongDon((int) $don['id']), (int) $id) : [];
         $this->__data['content']['msg']       = Session::flash('msg');
         $this->__data['content']['errors']    = Session::flash('errors');
         $this->__data['content']['old']       = Session::flash('old');
@@ -159,6 +165,14 @@ class Goodsissues extends Controller {
 
         $f     = $this->__request->getFields();
         $lines = $this->buildLines();
+
+        /* Phiếu theo đơn bán: chỉ hàng trên đơn, không vượt phần còn lại
+           (tính cả phiếu nháp khác của đơn — nháp đang giữ chỗ). */
+        $don = $this->donCua($item);
+        if (!empty($don)){
+            $loi = $this->__model->kiemTheoDon((int) $don['id'], $don['quote_no'], $this->dongDon((int) $don['id']), $lines, (int) $id);
+            if ($loi !== ''){ $this->flash(['lines' => $loi], 'edit/' . $id); return; }
+        }
 
         $this->__model->edit([
             'issue_type'         => $f['type'],
@@ -194,6 +208,23 @@ class Goodsissues extends Controller {
         if (empty($items)){
             Session::flash('msgError', 'Phiếu chưa có dòng hàng, không thể ghi sổ.');
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
+        }
+
+        /* Phiếu theo đơn bán: hoá đơn của đơn đã ghi sổ thì thôi (hoá đơn đã
+           trừ kho phần chưa xuất — ghi sổ phiếu này là trừ hai lần); và không
+           vượt phần còn lại so với các phiếu ĐÃ GHI SỔ khác của đơn. */
+        $don = $this->donCua($item);
+        if (!empty($don)){
+            $loi = $this->chanViHoaDon($don);
+            if ($loi === ''){
+                $loi = $this->__model->kiemTheoDon((int) $don['id'], $don['quote_no'], $this->dongDon((int) $don['id']),
+                                                   array_map(function($it){ return ['part_id' => $it['part_id'], 'quantity' => $it['quantity']]; }, $items),
+                                                   (int) $id, true);
+            }
+            if ($loi !== ''){
+                Session::flash('msgError', 'Không ghi sổ được: ' . $loi);
+                $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
+            }
         }
 
         $wh = (int) $item['warehouse_id'];
@@ -257,6 +288,18 @@ class Goodsissues extends Controller {
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
 
+        /* Hoá đơn của đơn đã ghi sổ đã TÍNH phần hàng phiếu này xuất (không trừ
+           kho lại phần đó). Huỷ phiếu bây giờ là hàng về kho mà hoá đơn vẫn
+           coi như đã giao — phải huỷ ghi sổ hoá đơn trước. */
+        $don = $this->donCua($item);
+        if (!empty($don)){
+            $loi = $this->chanViHoaDon($don);
+            if ($loi !== ''){
+                Session::flash('msgError', 'Không huỷ ghi sổ được: ' . $loi);
+                $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
+            }
+        }
+
         $items = $this->__itemModel->getByIssue($id);
         $wh = (int) $item['warehouse_id'];
 
@@ -300,6 +343,25 @@ class Goodsissues extends Controller {
     }
 
     // ===== Helper =====
+
+    /** Đơn bán của phiếu (null nếu phiếu lập tay) — đọc qua model đã lọc theo công ty */
+    private function donCua($item){
+        if (empty($item['quotation_id'])) return null;
+        $don = $this->model('QuotationsModel')->getDetail((int) $item['quotation_id']);
+        return !empty($don) ? $don : null;
+    }
+
+    private function dongDon($quotationId){
+        return (array) $this->model('QuotationItemsModel')->getByQuotation((int) $quotationId);
+    }
+
+    /** '' nếu hoá đơn của đơn chưa ghi sổ (hoặc chưa có); không thì câu lý do */
+    private function chanViHoaDon($don){
+        $hd = $this->model('SalesInvoicesModel')->theoBaoGia((int) $don['id']);
+        if (empty($hd) || (int) $hd['status'] !== 1) return '';
+        return 'hoá đơn ' . $hd['invoice_no'] . ' của đơn bán ' . $don['quote_no']
+             . ' đã ghi sổ và đã tính phần hàng xuất theo đơn — huỷ ghi sổ hoá đơn đó trước.';
+    }
 
     private function partnerId(){
         $f = $this->__request->getFields();

@@ -297,6 +297,12 @@ class Quotations extends Controller {
         /* Hoá đơn đã sinh ra từ phiếu này (nếu có) — nút "Chuyển" đổi thành
            đường dẫn sang hoá đơn đó. */
         $this->__data['content']['hoaDon']    = $this->__invoice->theoBaoGia($id);
+        /* XUẤT KHO THEO ĐƠN (khách 30/11/2026): các phiếu xuất đã lập từ đơn này
+           + từng mặt hàng đặt / đã xuất / còn lại — nút "Phiếu xuất kho" chỉ mời
+           bấm khi còn hàng chưa xuất. */
+        $GI = $this->model('GoodsIssuesModel');
+        $this->__data['content']['phieuXuat'] = $GI->theoDonBan($id);
+        $this->__data['content']['conLai']    = $GI->conLaiTheoDon($id, (array) $this->__data['content']['items']);
         $this->__data['content']['msg']       = Session::flash('msg');
         /* THIẾU DÒNG NÀY thì mọi lỗi của convert() / setStatus() bị nuốt im
            lặng: view có khối hiện $msgError, nhưng biến chưa bao giờ tới. */
@@ -433,6 +439,84 @@ class Quotations extends Controller {
     }
 
     /**
+     * LẬP PHIẾU XUẤT KHO THEO ĐƠN BÁN (khách 30/11/2026, file Tracking sheet
+     * tracking2 mục 3: "Từ đơn bán sau khi chốt tạo được nhiều phiếu xuất kho,
+     * hết trên đơn thì thôi").
+     *
+     * Mỗi lần bấm lập MỘT phiếu xuất NHÁP mang đúng phần CÒN LẠI của đơn (chỉ
+     * hàng có kho — dịch vụ không qua kho), rồi đưa sang phiếu đó để sửa số
+     * lượng nếu chỉ giao một phần. Giống "Chuyển thành hoá đơn": tạo nháp rồi
+     * mở ra, người dùng kiểm rồi mới ghi sổ.
+     *
+     * Ba chốt:
+     *   - đơn phải đã CHỐT (trạng thái "Chấp nhận") — đúng chữ khách: "sau khi chốt";
+     *   - hoá đơn của đơn đã ghi sổ thì thôi: hoá đơn đã trừ kho phần còn lại;
+     *   - hết phần còn lại thì không lập phiếu rỗng.
+     * Quyền: việc này TẠO PHIẾU XUẤT, nên hỏi quyền THÊM ở màn phiếu xuất — quyền
+     * xem đơn bán (cái RoleMiddleware kiểm cho đường dẫn này) là chưa đủ.
+     */
+    public function xuatKho($id){
+        $item = $this->__model->getDetail($id);
+        if (empty($item)){
+            Session::flash('msgError', 'Không tìm thấy ' . $this->labelOne);
+            $this->__response->redirect('admin/' . $this->routeBase); return;
+        }
+        if (!route('admin/goods-issues/add')){
+            $this->__response->redirect('admin/khong-co-quyen'); return;
+        }
+        $quay = 'admin/' . $this->routeBase . '/edit/' . $id;
+
+        if (!isset($item['status']) || $item['status'] !== 'accepted'){
+            Session::flash('msgError', 'Đơn bán ' . $item['quote_no'] . ' chưa chốt — bấm "Chấp nhận" trước rồi mới lập phiếu xuất kho.');
+            $this->__response->redirect($quay); return;
+        }
+        $hd = $this->__invoice->theoBaoGia($id);
+        if (!empty($hd) && (int) $hd['status'] === 1){
+            Session::flash('msgError', 'Hoá đơn ' . $hd['invoice_no'] . ' của đơn này đã ghi sổ — hoá đơn đã trừ kho phần chưa xuất, '
+                . 'không lập thêm phiếu xuất. Cần xuất thêm thì huỷ ghi sổ hoá đơn trước.');
+            $this->__response->redirect($quay); return;
+        }
+
+        $GI     = $this->model('GoodsIssuesModel');
+        $conLai = $GI->conLaiTheoDon($id, (array) $this->__itemModel->getByQuotation($id));
+        $lines  = [];
+        foreach ($conLai as $pid => $r){
+            if ($r['con'] > 0) $lines[] = ['part_id' => (int) $pid, 'quantity' => $r['con'], 'note' => ''];
+        }
+        if (empty($lines)){
+            Session::flash('msgError', empty($conLai)
+                ? 'Đơn bán ' . $item['quote_no'] . ' không có hàng hoá cần xuất kho (chỉ có dịch vụ).'
+                : 'Đơn bán ' . $item['quote_no'] . ' đã xuất đủ hàng (tính cả phiếu nháp) — không lập thêm phiếu. '
+                  . 'Phiếu nháp không dùng nữa thì xoá đi để giải phóng số lượng.');
+            $this->__response->redirect($quay); return;
+        }
+        $wh = $this->__warehouse->getDefault();
+        if (empty($wh)){
+            Session::flash('msgError', 'Chưa có kho nào để xuất hàng.');
+            $this->__response->redirect($quay); return;
+        }
+
+        $soPhieu = $GI->nextNo();
+        $pxId = $GI->add([
+            'issue_no'     => $soPhieu,
+            'issue_type'   => 'xuat_ban',
+            'warehouse_id' => (int) $wh['id'],
+            'partner_id'   => $item['customer_id'] !== null ? (int) $item['customer_id'] : null,
+            'partner_name' => !empty($item['customer_name']) ? $item['customer_name'] : null,
+            'quotation_id' => (int) $id,
+            'issue_date'   => date('Y-m-d'),
+            'reason'       => 'Xuất kho theo đơn bán ' . $item['quote_no'],
+            'total_amount' => 0,
+            'status'       => 0,
+        ]);
+        $this->model('GoodsIssueItemsModel')->syncForIssue($pxId, $lines);
+
+        Session::flash('msg', 'Đã lập phiếu xuất nháp ' . $soPhieu . ' theo đơn bán ' . $item['quote_no']
+            . ' với số lượng còn lại. Chỉ giao một phần thì sửa số lượng rồi Lưu, sau đó bấm "Ghi sổ".');
+        $this->__response->redirect('admin/goods-issues/edit/' . $pxId);
+    }
+
+    /**
      * BIỂU MẪU IN — mở trên trình duyệt để in / lưu PDF, hoặc ?word=1 để tải .doc.
      *
      * Cùng một mẫu cho cả hai đường ra, xem app/views/admin/print/chung-tu.php.
@@ -499,6 +583,14 @@ class Quotations extends Controller {
         if (empty($item)){
             Session::flash('msgError', 'Không tìm thấy ' . $this->labelOne);
             $this->__response->redirect('admin/' . $this->routeBase); return;
+        }
+        /* Đơn đã xuất kho thì xoá đơn là để phiếu xuất mồ côi: không còn biết
+           hàng giao theo đơn nào, hoá đơn sau cũng không trừ đúng phần đã xuất. */
+        $px = $this->model('GoodsIssuesModel')->theoDonBan($id);
+        if (!empty($px)){
+            Session::flash('msgError', 'Đơn bán ' . $item['quote_no'] . ' đã có ' . count($px)
+                . ' phiếu xuất kho (' . implode(', ', array_column($px, 'issue_no')) . ') — xoá / huỷ các phiếu đó trước.');
+            $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
         $this->__model->remove($id);
         Session::flash('msg', 'Xoá ' . $this->labelOne . ' thành công');

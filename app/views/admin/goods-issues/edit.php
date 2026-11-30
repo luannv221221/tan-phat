@@ -43,6 +43,28 @@ $sel = function($field, $default = '') use ($old, $item){
             {!! $posted ? '<span class="badge badge-primary p-2">Đã ghi sổ</span>' : '<span class="badge badge-secondary p-2">Nháp</span>' !!}
         </div>
     </div>
+    <?php
+    /* PHIẾU THEO ĐƠN BÁN (khách 30/11/2026): nói rõ phiếu xuất cho đơn nào và
+       từng mặt hàng còn được ghi tối đa bao nhiêu — không thì lúc Lưu mới biết
+       vượt. Phần "còn lại" KHÔNG tính chính phiếu này. */
+    $urlDon = !empty($donBan) ? route('admin/quotations/edit/' . (int) $donBan['id']) : false;
+    ?>
+    <?php if (!empty($donBan)): ?>
+    <div class="card-body py-2 border-top">
+        <i class="fas fa-link mr-1 text-muted"></i> Xuất kho theo đơn bán
+        <?php if ($urlDon !== false): ?>
+        <a href="<?php echo e($urlDon); ?>"><code><?php echo e($donBan['quote_no']); ?></code></a>
+        <?php else: ?>
+        <code><?php echo e($donBan['quote_no']); ?></code>
+        <?php endif; ?>
+        <?php if (!$posted && !empty($conLaiDon)): ?>
+        <span class="text-muted small ml-2">— chỉ ghi hàng trên đơn, tối đa phần còn lại:</span>
+        <?php foreach ($conLaiDon as $cl): ?>
+        <span class="badge badge-light border ml-1"><?php echo e($cl['ma']); ?>: còn <?php echo e(GoodsIssuesModel::slGon($cl['con'])); ?><?php echo !empty($cl['dvt']) ? ' ' . e($cl['dvt']) : ''; ?></span>
+        <?php endforeach; ?>
+        <?php endif; ?>
+    </div>
+    <?php endif; ?>
 </div>
 
 @if ($posted)

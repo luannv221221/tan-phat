@@ -74,4 +74,127 @@ class GoodsIssuesModel extends Model {
     public function remove($id){
         return $this->deleteById($id); // items CASCADE
     }
+
+    // ===================== XUẤT KHO THEO ĐƠN BÁN =====================
+    /*
+     * Khách 30/11/2026 (file Tracking, sheet tracking2, mục 3): "Từ đơn bán sau
+     * khi chốt tạo được nhiều phiếu xuất kho, hết trên đơn thì thôi".
+     * Một đơn bán (`quotations`) -> nhiều phiếu xuất, nối bằng `quotation_id`
+     * (migration 000127).
+     *
+     * HAI CÁCH ĐẾM "ĐÃ XUẤT", dùng ở hai lúc khác nhau:
+     *   - Lúc LẬP / SỬA phiếu: đếm cả phiếu NHÁP — nháp đang "giữ chỗ", không
+     *     thì hai người cùng lập hai phiếu nháp, mỗi phiếu lấy hết phần còn lại.
+     *   - Lúc GHI SỔ và lúc hoá đơn trừ kho: chỉ đếm phiếu ĐÃ GHI SỔ — đó mới là
+     *     hàng thật sự đã ra khỏi kho. Một phiếu nháp bỏ quên không được chặn
+     *     phiếu khác ghi sổ.
+     */
+
+    /** Phiếu xuất của một đơn bán, cũ trước mới sau (đã lọc theo công ty) */
+    public function theoDonBan($quotationId){
+        return $this->bangGara()
+            ->select('`id`, `issue_no`, `issue_date`, `issue_type`, `status`, `total_amount`')
+            ->where('quotation_id', '=', (int) $quotationId)
+            ->orderBy('id', 'ASC')->get();
+    }
+
+    /**
+     * Số lượng + giá vốn đã xuất theo đơn: [part_id => ['sl' => , 'gv' => ]].
+     *
+     * @param bool $chiGhiSo true = chỉ phiếu đã ghi sổ (giá vốn `gv` chỉ có
+     *                       nghĩa ở phiếu đã ghi sổ); false = cả phiếu nháp
+     * @param int  $truPhieu bỏ phiếu này ra (phiếu đang sửa / đang ghi sổ)
+     */
+    public function daXuatTheoDon($quotationId, $chiGhiSo = false, $truPhieu = 0){
+        list($dk, $b) = $this->dkGara('gi');
+        $sql = 'SELECT `it`.`part_id`, SUM(`it`.`quantity`) AS `sl`, SUM(`it`.`amount`) AS `gv`
+                  FROM `goods_issue_items` `it`
+                  JOIN `goods_issues` `gi` ON `gi`.`id` = `it`.`issue_id`
+                 WHERE `gi`.`quotation_id` = ? AND ' . $dk;
+        $p = array_merge([(int) $quotationId], $b);
+        if ($chiGhiSo) $sql .= ' AND `gi`.`status` = 1';
+        if ((int) $truPhieu > 0){ $sql .= ' AND `gi`.`id` <> ?'; $p[] = (int) $truPhieu; }
+        $sql .= ' GROUP BY `it`.`part_id`';
+
+        $ra = [];
+        foreach ((array) $this->getRaw($sql, $p) as $r){
+            $ra[(int) $r['part_id']] = ['sl' => (float) $r['sl'], 'gv' => (float) $r['gv']];
+        }
+        return $ra;
+    }
+
+    /**
+     * Từng mặt hàng CÓ KHO trên đơn: đặt bao nhiêu, đã xuất (ghi sổ / nháp),
+     * còn lại bao nhiêu. Dịch vụ không đi qua kho nên không có ở đây.
+     *
+     * @param array $dongDon dòng của đơn (QuotationItemsModel::getByQuotation)
+     * @param int   $truPhieu bỏ phiếu này ra khi tính (phiếu đang sửa)
+     * @return array [part_id => ['ma','ten','dvt','dat','ghi_so','nhap','con']]
+     */
+    public function conLaiTheoDon($quotationId, array $dongDon, $truPhieu = 0){
+        $ghiSo = $this->daXuatTheoDon($quotationId, true, $truPhieu);
+        $tatCa = $this->daXuatTheoDon($quotationId, false, $truPhieu);
+
+        $ra = [];
+        foreach ($dongDon as $d){
+            $pid = (int) $d['part_id'];
+            if (!PartsModel::coKho(isset($d['item_type']) ? $d['item_type'] : PartsModel::LOAI_PHU_TUNG)) continue;
+            if (!isset($ra[$pid])){
+                $ra[$pid] = ['ma' => isset($d['part_code']) ? $d['part_code'] : '', 'ten' => isset($d['part_name']) ? $d['part_name'] : '',
+                             'dvt' => isset($d['unit_name']) ? $d['unit_name'] : '', 'dat' => 0.0];
+            }
+            $ra[$pid]['dat'] += (float) $d['quantity'];      // cùng hàng hai dòng thì cộng lại
+        }
+        foreach ($ra as $pid => &$r){
+            $r['ghi_so'] = isset($ghiSo[$pid]) ? $ghiSo[$pid]['sl'] : 0.0;
+            $r['nhap']   = (isset($tatCa[$pid]) ? $tatCa[$pid]['sl'] : 0.0) - $r['ghi_so'];
+            $r['con']    = max(0.0, round($r['dat'] - $r['ghi_so'] - $r['nhap'], 3));
+        }
+        unset($r);
+        return $ra;
+    }
+
+    /**
+     * Kiểm dòng hàng của một phiếu xuất theo đơn. Trả về câu lỗi, '' = hợp lệ.
+     *
+     * @param bool $chiGhiSo true lúc GHI SỔ (chỉ so với phiếu đã ghi sổ khác),
+     *                       false lúc LẬP / SỬA (nháp khác cũng đang giữ chỗ)
+     */
+    public function kiemTheoDon($quotationId, $soDon, array $dongDon, array $lines, $truPhieu = 0, $chiGhiSo = false){
+        $ghiSo = $this->daXuatTheoDon($quotationId, true, $truPhieu);
+        $daXuat = $chiGhiSo ? $ghiSo : $this->daXuatTheoDon($quotationId, false, $truPhieu);
+        $dat = [];
+        $ten = [];
+        foreach ($this->conLaiTheoDon($quotationId, $dongDon, $truPhieu) as $pid => $r){
+            $dat[$pid] = $r['dat'];
+            $ten[$pid] = trim($r['ma'] . ' - ' . $r['ten'], ' -');
+        }
+
+        $can = [];
+        foreach ($lines as $ln){
+            $pid = (int) $ln['part_id'];
+            $can[$pid] = (isset($can[$pid]) ? $can[$pid] : 0) + (float) $ln['quantity'];
+        }
+
+        $khongCo = []; $vuot = [];
+        foreach ($can as $pid => $sl){
+            if (!isset($dat[$pid])){ $khongCo[] = '#' . $pid; continue; }
+            $con = max(0.0, round($dat[$pid] - (isset($daXuat[$pid]) ? $daXuat[$pid]['sl'] : 0.0), 3));
+            if ($sl > $con + 1e-9){
+                $vuot[] = $ten[$pid] . ' (còn ' . self::slGon($con) . ', ghi ' . self::slGon($sl) . ')';
+            }
+        }
+        if (!empty($khongCo)){
+            return 'Phiếu xuất theo đơn bán ' . $soDon . ' chỉ được có hàng hoá trên đơn đó — bỏ dòng hàng không có trên đơn.';
+        }
+        if (!empty($vuot)){
+            return 'Vượt phần còn lại của đơn bán ' . $soDon . ': ' . implode('; ', $vuot) . '.';
+        }
+        return '';
+    }
+
+    /** 2.000 -> "2", 1.5 -> "1.5" — số lượng trong câu thông báo */
+    public static function slGon($n){
+        return rtrim(rtrim(number_format((float) $n, 3, '.', ''), '0'), '.');
+    }
 }

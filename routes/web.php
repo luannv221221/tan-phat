@@ -351,6 +351,10 @@ Route::group('admin', function(){
    // Báo giá: đổi trạng thái + chuyển thành hoá đơn
    Route::get('quotations/set-status/(\d+)', 'admin/quotations/setStatus/$1');
    Route::get('quotations/convert/(\d+)',    'admin/quotations/convert/$1');
+   /* Đơn bán đã chốt -> lập phiếu xuất kho (nháp) với phần còn lại; lập được
+      nhiều lần, hết hàng trên đơn thì thôi (khách 30/11/2026). Quyền THÊM phiếu
+      xuất kiểm trong controller. */
+   Route::get('quotations/xuat-kho/(\d+)',   'admin/quotations/xuatKho/$1');
    // Hoá đơn: ghi sổ / huỷ ghi sổ (KT-6 + trừ tồn)
    /* Chép dòng hàng từ chứng từ cũ. ?tu=hoadon|baogia chọn nguồn; endpoint
       riêng chứ không dùng lại của quotations vì hai lẽ: quyền phải gác theo
