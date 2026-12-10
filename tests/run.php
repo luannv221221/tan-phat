@@ -118,6 +118,7 @@ $tests = [
     'DungChungDuLieuTongTest.php' => 'HE THONG — cong tac "Cho dung chung du lieu tu tong" cua tung cong ty: tat la khong thay du lieu Tan Phat',
     'ThuTienTheoDonBanTest.php'   => 'BAN HANG — don ban: o chon trang thai + menu Thao tac, thu tien theo don (khong thu qua don), chung tu lien quan',
     'NutThaoTacMotHangTest.php'   => 'GIAO DIEN — nut thao tac cuoi dong nam tren MOT hang ngang, cung kieu o moi man danh sach (lop o-thao-tac)',
+    'ThanhChonChungTuKhoTest.php' => 'GIAO DIEN — phieu nhap / xuat / dieu chuyen / kiem ke / don mua: o chon trang thai + menu Thao tac (mau EMB), khong con hang nut roi',
     'MenuDienThoaiTest.php'       => 'WEBSITE — menu trang khach tren dien thoai: logo khong phong to, nut dong khong troi, menu con thut vao, nam tren nut Zalo / chat',
     'MigrateChayTayTest.php'      => 'MIGRATION — migration chi chay tay: migrate.php bo qua, `chay <so>` chay rieng, `rollback <so>` go rieng',
     'TenMienEtekAiVnTest.php'     => 'TEN MIEN — etek.ai.vn: 000131 chi them, 000132 doi ten chinh + tra ve dung (ca le, SQLite)',

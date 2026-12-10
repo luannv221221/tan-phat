@@ -6,9 +6,10 @@
  * eval nên include partial không chạy).
  *
  * KHÁC add.php ba chỗ:
- *   - đơn ĐÃ CHỐT thì khoá hết ô nhập, chỉ còn nút Mở lại
+ *   - đơn ĐÃ CHỐT thì khoá hết ô nhập, chỉ còn đổi trạng thái về Nháp (mở lại)
  *   - có khối "Tạo phiếu nhập kho" (chọn kho nhận hàng)
- *   - có nút sang màn Khai serial, kèm số tem đã khai
+ *   - menu Thao tác có mục sang màn Khai serial, kèm số tem đã khai
+ *   (thanh trên: ô chọn trạng thái + menu Thao tác — mẫu EMB anh gửi 10/12/2026)
  *
  * SERIAL KHÔNG NẰM TRONG FORM NÀY nữa (05/11/2026) — xem ghi chú ở add.php.
  * Nhưng lưu đơn vẫn GIỮ NGUYÊN serial đã khai: controller chép chúng sang
@@ -85,6 +86,90 @@ foreach ((array) $parts as $p){
 </div>
 @endif
 
+<?php
+/* ======================================================================
+   THANH TRÊN — theo mẫu EMB-don-ban.html anh gửi 10/12/2026: "các nút
+   button em sửa thành dạng select cho tất cả các chức năng".
+
+   Trước đây: một khung nút dưới form (Chốt đơn / Mở lại / Khai serial).
+   Giờ: Ô CHỌN trạng thái Nháp ↔ Đã chốt (đi đúng /chot/ và /mo-lai/ cũ, Chốt
+   vẫn hỏi y câu cũ) + menu "Thao tác": Tạo phiếu nhập kho (trỏ xuống khung
+   chọn kho bên dưới — khung đó giữ nguyên vì có ô chọn kho riêng) hoặc Mở
+   phiếu nhập đã sinh, Khai serial, Xoá đơn. Mục chưa làm được thì KHOÁ kèm
+   lý do (không ẩn); không có quyền thì bỏ hẳn.
+
+   VẪN NẰM NGOÀI FORM: ô chọn / menu là đường dẫn riêng, không gửi kèm nội
+   dung đang gõ dở. Để chung một form thì "Chốt" cũng lưu luôn phần chưa soát.
+   Controller vẫn tự kiểm lại mọi điều kiện (chot, moLai, taoPhieuNhap, delete).
+   ====================================================================== */
+$idDon   = (int) $item['id'];
+$urlDon  = _WEB_URL . '/admin/' . $routeBase;
+$pnkNo   = !empty($item['pnk_no']) ? (string) $item['pnk_no'] : '';
+
+/* Đổi trạng thái: sang "Đã chốt" cần quyền chot, về "Nháp" cần quyền mo-lai
+   (đúng hai điều kiện view cũ dùng để hiện nút Chốt đơn / Mở lại). */
+$quyenTT = $daChot ? route('admin/'.$routeBase.'/mo-lai/'.(int)$item['id']) !== false
+                   : route('admin/'.$routeBase.'/chot/'.(int)$item['id']) !== false;
+$ttDs  = ['0' => 'Nháp', '1' => 'Đã chốt'];
+$ttHoi = ['1' => 'Chốt đơn mua ' . $item['po_no'] . '? Chốt rồi phải Mở lại mới sửa được.'];
+$ttUrl = ['1' => $urlDon . '/chot/' . $idDon, '0' => $urlDon . '/mo-lai/' . $idDon];
+$ttKhoa = [];
+if ($daNhap){
+    foreach ($ttDs as $ma => $nhanTT) $ttKhoa[$ma] = 'Đã sinh phiếu nhập kho';
+}
+
+/* Phiếu nhập kho: chưa sinh thì "Tạo phiếu nhập kho" (khoá khi chưa chốt),
+   đã sinh thì "Mở phiếu nhập <số>" — như Đơn bán: Chuyển thành / Mở hoá đơn. */
+$mucPhieuNhap = null;
+if ($daNhap){
+    $urlPnk = route('admin/goods-receipts/edit/' . (int) $item['goods_receipt_id']);
+    if ($urlPnk !== false){
+        $mucPhieuNhap = ['nhan' => 'Mở phiếu nhập ' . $pnkNo, 'icon' => 'fa-dolly-flatbed', 'url' => $urlPnk];
+    }
+} elseif (route('admin/'.$routeBase.'/tao-phieu-nhap/'.(int)$item['id'])){
+    $mucPhieuNhap = ['nhan' => 'Tạo phiếu nhập kho', 'icon' => 'fa-dolly-flatbed', 'url' => '#tao-phieu-nhap',
+                     'khoa' => !$daChot ? 'Chốt đơn trước' : ''];
+}
+
+$urlXoa = route('admin/'.$routeBase.'/delete/'.(int)$item['id']);
+$mucThaoTac = [
+    $mucPhieuNhap,
+    /* KHAI SERIAL — mở ở MỌI trạng thái, kể cả đơn đã chốt và đã nhập kho.
+       Chốt đơn là chốt mua gì, giá bao nhiêu; serial là thứ chỉ biết khi hàng
+       về tới nơi, tức là sau đó. Khoá theo trạng thái đơn thì đúng lúc cầm
+       được cái tem lại không khai được. */
+    route('admin/'.$routeBase.'/serial/'.(int)$item['id'])
+        ? ['nhan' => 'Khai serial — ' . rtrim($chuSerial, '.'), 'icon' => 'fa-barcode', 'url' => $urlDon . '/serial/' . $idDon]
+        : null,
+    ['chia' => true],
+    $urlXoa !== false ? ['nhan' => 'Xoá đơn mua', 'icon' => 'fa-trash', 'nguy' => true,
+                         'khoa' => $daNhap ? 'Đã sinh phiếu nhập ' . $pnkNo : '',
+                         'url' => $urlDon . '/delete/' . $idDon,
+                         'hoi' => 'Xoá đơn mua ' . $item['po_no'] . '? Serial đã nhập theo đơn này cũng mất.'] : null,
+];
+$coThaoTac = false;
+foreach ($mucThaoTac as $mucTT) if (!empty($mucTT) && empty($mucTT['chia'])) $coThaoTac = true;
+?>
+<div class="card card-outline card-primary">
+    <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-file-invoice-dollar mr-2"></i>{{$page_name}}</h3>
+        <div class="card-tools">
+            {!! (int)$item['status'] === 1
+                ? '<span class="badge badge-success p-2">Đã chốt</span>'
+                : '<span class="badge badge-secondary p-2">Nháp</span>' !!}
+        </div>
+    </div>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:8px">
+        <span class="small text-muted">Trạng thái:</span>
+        {!! o_chon_trang_thai($ttDs, $daChot ? '1' : '0', '', $ttKhoa, $quyenTT, $ttHoi, $ttUrl) !!}
+        @if ($coThaoTac)
+        <div class="ml-auto">
+            {!! menu_thao_tac('Thao tác', $mucThaoTac, ['kieu' => 'primary', 'phai' => true, 'icon' => 'fa-bolt']) !!}
+        </div>
+        @endif
+    </div>
+</div>
+
 <?php if ($daNhap): ?>
 <div class="alert alert-info py-2">
     <i class="fas fa-dolly-flatbed mr-1"></i>
@@ -95,22 +180,14 @@ foreach ((array) $parts as $p){
 <?php elseif ($daChot): ?>
 <div class="alert alert-success py-2">
     <i class="fas fa-check-circle mr-1"></i>
-    Đơn đã chốt — giờ tạo được phiếu nhập kho. Muốn sửa lại nội dung thì bấm <b>Mở lại</b>.
+    Đơn đã chốt — giờ tạo được phiếu nhập kho (khung bên dưới). Muốn sửa lại nội dung thì đổi trạng thái về <b>Nháp</b> (mở lại).
 </div>
 <?php endif; ?>
 
 <form action="" method="post" enctype="multipart/form-data">
     <?php echo csrf_field(); ?>
 
-    <div class="card card-outline card-primary">
-        <div class="card-header">
-            <h3 class="card-title"><i class="fas fa-file-invoice-dollar mr-2"></i>{{$page_name}}</h3>
-            <div class="card-tools">
-                {!! (int)$item['status'] === 1
-                    ? '<span class="badge badge-success">Đã chốt</span>'
-                    : '<span class="badge badge-secondary">Nháp</span>' !!}
-            </div>
-        </div>
+    <div class="card">
         <div class="card-body">
             <div class="form-row">
                 <div class="form-group col-md-5">
@@ -240,38 +317,11 @@ foreach ((array) $parts as $p){
     <?php endif; ?>
 </form>
 
-<?php /* CÁC NÚT ĐỔI TRẠNG THÁI NẰM NGOÀI FORM TRÊN — mỗi nút một đường dẫn
-         riêng, không gửi kèm nội dung đang gõ dở. Để chung một form thì bấm
-         "Chốt" cũng lưu luôn phần chưa soát xong. */ ?>
-<div class="card"><div class="card-body d-flex flex-wrap align-items-center" style="gap:.75rem">
-    <?php if (!$daChot && !$daNhap): ?>
-        @if (route('admin/'.$routeBase.'/chot/'.(int)$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/chot/'.(int)$item['id']}}"
-           onclick="return confirm('Chốt đơn mua {{$item['po_no']}}? Chốt rồi phải Mở lại mới sửa được.')"
-           class="btn btn-success"><i class="fas fa-check mr-1"></i> Chốt đơn</a>
-        @endif
-        <span class="text-muted small">Chốt xong mới tạo được phiếu nhập kho.</span>
-    <?php elseif ($daChot && !$daNhap): ?>
-        @if (route('admin/'.$routeBase.'/mo-lai/'.(int)$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/mo-lai/'.(int)$item['id']}}"
-           class="btn btn-outline-secondary"><i class="fas fa-undo mr-1"></i> Mở lại</a>
-        @endif
-    <?php endif; ?>
-
-    <?php /* KHAI SERIAL — hiện ở MỌI trạng thái, kể cả đơn đã chốt và đã nhập
-             kho. Chốt đơn là chốt mua gì, giá bao nhiêu; serial là thứ chỉ
-             biết khi hàng về tới nơi, tức là sau đó. Khoá theo trạng thái đơn
-             thì đúng lúc cầm được cái tem lại không khai được. */ ?>
-    @if (route('admin/'.$routeBase.'/serial/'.(int)$item['id']))
-    <a href="{{_WEB_URL.'/admin/'.$routeBase.'/serial/'.(int)$item['id']}}"
-       class="btn btn-outline-primary"><i class="fas fa-barcode mr-1"></i> Khai serial</a>
-    <span class="text-muted small">{{$chuSerial}}</span>
-    @endif
-</div></div>
-
-<?php /* TẠO PHIẾU NHẬP KHO — đường nhập kho thứ hai (tài liệu 29/10/2026). */ ?>
+<?php /* TẠO PHIẾU NHẬP KHO — đường nhập kho thứ hai (tài liệu 29/10/2026).
+         Giữ nguyên khung này vì có ô chọn kho nhận hàng; mục "Tạo phiếu nhập
+         kho" của menu Thao tác trỏ xuống đây (#tao-phieu-nhap). */ ?>
 <?php if ($daChot && !$daNhap && route('admin/'.$routeBase.'/tao-phieu-nhap/'.(int)$item['id'])): ?>
-<div class="card card-outline card-success">
+<div class="card card-outline card-success" id="tao-phieu-nhap">
     <div class="card-header"><h3 class="card-title"><i class="fas fa-dolly-flatbed mr-2"></i>Tạo phiếu nhập kho</h3></div>
     <form action="{{_WEB_URL.'/admin/'.$routeBase.'/tao-phieu-nhap/'.(int)$item['id']}}" method="post">
         <?php echo csrf_field(); ?>

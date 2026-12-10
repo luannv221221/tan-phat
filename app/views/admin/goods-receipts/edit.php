@@ -44,12 +44,46 @@ $sel = function($field, $default = '') use ($old, $item){
 <div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
 @endif
 
+<?php
+/* ======================================================================
+   THANH TRÊN — theo mẫu EMB-don-ban.html anh gửi 10/12/2026: "các nút
+   button em sửa thành dạng select cho tất cả các chức năng".
+
+   Trước đây: chân trang một hàng nút Lưu / Ghi sổ / Xoá / Về danh sách (đã
+   ghi sổ thì Huỷ ghi sổ). Giờ: Ô CHỌN trạng thái (Nháp ↔ Đã ghi sổ đi đúng
+   hai đường /post/ và /unpost/ cũ, hỏi y câu cũ) + menu "Thao tác". Xoá
+   phiếu đã ghi sổ thì KHOÁ kèm lý do chứ không ẩn. Chân form còn Lưu + Về
+   danh sách. Controller vẫn tự kiểm lại (post, unpost, delete).
+   ====================================================================== */
+$idPhieu = (int) $item['id'];
+$urlPhieu = _WEB_URL . '/admin/' . $routeBase;
+$quyenTT = route('admin/'.$routeBase.'/edit/'.$item['id']) !== false;
+$urlXoa  = route('admin/'.$routeBase.'/delete/'.$item['id']);
+$mucThaoTac = [
+    ['chia' => true],
+    $urlXoa !== false ? ['nhan' => 'Xoá phiếu nhập', 'icon' => 'fa-trash', 'nguy' => true,
+                         'khoa' => $posted ? 'Đã ghi sổ, huỷ ghi sổ trước' : '',
+                         'url' => $urlPhieu . '/delete/' . $idPhieu, 'hoi' => 'Xoá phiếu nháp này?'] : null,
+];
+$coThaoTac = $urlXoa !== false;
+$ttHoi = ['1' => 'Ghi sổ phiếu này? (lưu trước nếu vừa sửa)', '0' => 'Huỷ ghi sổ sẽ hoàn lại tồn kho. Tiếp tục?'];
+$ttUrl = ['1' => $urlPhieu . '/post/' . $idPhieu, '0' => $urlPhieu . '/unpost/' . $idPhieu];
+?>
 <div class="card {{$posted?'card-outline card-primary':'card-outline card-secondary'}}">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-dolly-flatbed mr-2"></i>{{$types[$item['receipt_type']] ?? 'Phiếu nhập'}} — <code>{{$item['receipt_no']}}</code></h3>
         <div class="card-tools">
             {!! $posted ? '<span class="badge badge-primary p-2">Đã ghi sổ</span>' : '<span class="badge badge-secondary p-2">Nháp</span>' !!}
         </div>
+    </div>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:8px">
+        <span class="small text-muted">Trạng thái:</span>
+        {!! o_chon_trang_thai(['0' => 'Nháp', '1' => 'Đã ghi sổ'], $posted ? '1' : '0', '', [], $quyenTT, $ttHoi, $ttUrl) !!}
+        @if ($coThaoTac)
+        <div class="ml-auto">
+            {!! menu_thao_tac('Thao tác', $mucThaoTac, ['kieu' => 'primary', 'phai' => true, 'icon' => 'fa-bolt']) !!}
+        </div>
+        @endif
     </div>
 </div>
 
@@ -84,9 +118,6 @@ $sel = function($field, $default = '') use ($old, $item){
     </div>
 
     <div class="card"><div class="card-body">
-        @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/unpost/'.$item['id']}}" onclick="return confirm('Huỷ ghi sổ sẽ hoàn lại tồn kho. Tiếp tục?')" class="btn btn-warning"><i class="fas fa-unlock mr-1"></i> Huỷ ghi sổ</a>
-        @endif
         <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default"><i class="fas fa-arrow-left mr-1"></i> Về danh sách</a>
     </div></div>
 @else
@@ -168,12 +199,6 @@ $sel = function($field, $default = '') use ($old, $item){
 
         <div class="card"><div class="card-body">
             <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu</button>
-            @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/post/'.$item['id']}}" onclick="return confirm('Ghi sổ phiếu này? (lưu trước nếu vừa sửa)')" class="btn btn-success"><i class="fas fa-lock mr-1"></i> Ghi sổ</a>
-            @endif
-            @if (route('admin/'.$routeBase.'/delete/'.$item['id']))
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" onclick="return confirm('Xoá phiếu nháp này?')" class="btn btn-outline-danger"><i class="fas fa-trash mr-1"></i> Xoá</a>
-            @endif
             <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default">Về danh sách</a>
         </div></div>
     </form>
