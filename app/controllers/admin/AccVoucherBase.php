@@ -374,9 +374,13 @@ abstract class AccVoucherBase extends Controller {
             $data['created_by'] = nguoi_dang_nhap_id();
             /* Gắn đơn bán CHỈ lúc lập, CHỈ phiếu thu. Lúc sửa không đọc ô này:
                đổi đơn của một phiếu đã in là đường vòng để dời tiền giữa hai
-               đơn mà không để lại dấu vết. postAdd() kiểm đơn thuộc công ty. */
-            $data['quotation_id'] = ($this->loai === AccVouchersModel::THU && !empty($f['quotation_id']))
-                                  ? (int) $f['quotation_id'] : null;
+               đơn mà không để lại dấu vết. postAdd() kiểm đơn thuộc công ty.
+               CHỈ thêm khoá khi có đơn: phiếu thu / chi thường không đụng cột
+               quotation_id, nên lỡ đẩy code trước khi chạy migration 000130 thì
+               lập phiếu thường vẫn chạy. */
+            if ($this->loai === AccVouchersModel::THU && !empty($f['quotation_id'])){
+                $data['quotation_id'] = (int) $f['quotation_id'];
+            }
         }
         return $data;
     }
