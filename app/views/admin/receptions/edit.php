@@ -6,6 +6,43 @@ $v = function($k, $mac = '') use ($old, $item){
 $badge = ['tiep_nhan' => 'secondary', 'dang_sua' => 'warning', 'hoan_tat' => 'info', 'da_giao' => 'success', 'huy' => 'danger'];
 $tien  = function($x){ return $x === null || $x === '' ? '—' : number_format((float) $x, 0, ',', '.'); };
 $soCT  = count($chungTu['quotations']) + count($chungTu['sales_invoices']) + count($chungTu['warranty']);
+
+/* ======================================================================
+   THANH TRÊN — theo mẫu EMB-don-ban.html anh gửi 10/12/2026 ("các nút
+   button em sửa thành dạng select cho tất cả các chức năng"), cùng kiểu màn
+   Đơn bán (quotations/edit.php).
+
+   Trước đây: hàng 5 nút trạng thái, 4 nút "Lập ..." ở đầu thẻ Chứng từ, nút
+   Xoá ở chân form. Giờ:
+     - Ô CHỌN trạng thái đi set-status cũ (nút cũ không hỏi lại nên ô chọn
+       cũng không hỏi);
+     - menu "Thao tác": lập đơn bán / hoá đơn / phiếu bảo hành / phiếu bảo
+       trì GẮN VÀO phiếu này (tự lấy xe, biển số, số km), Xoá. Phiếu đã có
+       chứng từ thì Xoá KHOÁ kèm lý do (trước đây ẩn nút + một dòng giải thích).
+   Phiếu tiếp nhận không có bản in nên không có menu In.
+   ====================================================================== */
+$idTn     = (int) $item['id'];
+$quyenSua = route('admin/' . $routeBase . '/edit/' . $idTn) !== false;
+$quyenBh  = route('admin/warranty/add') !== false;
+$urlXoaTn = route('admin/' . $routeBase . '/delete/' . $idTn);
+$mucThaoTac = [
+    route('admin/quotations/add') ? ['nhan' => 'Lập đơn bán', 'icon' => 'fa-file-alt',
+        'url' => _WEB_URL . '/admin/quotations/add?reception_id=' . $idTn] : null,
+    route('admin/sales-invoices/add') ? ['nhan' => 'Lập hoá đơn', 'icon' => 'fa-file-invoice-dollar',
+        'url' => _WEB_URL . '/admin/sales-invoices/add?reception_id=' . $idTn] : null,
+    $quyenBh ? ['nhan' => 'Lập phiếu bảo hành', 'icon' => 'fa-tools',
+        'url' => _WEB_URL . '/admin/warranty/add?loai=bao_hanh&reception_id=' . $idTn] : null,
+    $quyenBh ? ['nhan' => 'Lập phiếu bảo trì', 'icon' => 'fa-oil-can',
+        'url' => _WEB_URL . '/admin/warranty/add?loai=bao_tri&reception_id=' . $idTn] : null,
+    /* Vạch ngăn chỉ thêm khi có mục Xoá theo sau: menu_thao_tac() bỏ vạch ở đầu
+       menu nhưng vẫn vẽ vạch thừa ở cuối nếu sau nó không còn mục nào. */
+    $urlXoaTn !== false ? ['chia' => true] : null,
+    $urlXoaTn !== false ? ['nhan' => 'Xoá phiếu tiếp nhận', 'icon' => 'fa-trash', 'nguy' => true,
+        'khoa' => $soCT > 0 ? 'Đã có ' . $soCT . ' chứng từ' : '',
+        'url' => $urlXoaTn, 'hoi' => 'Xoá phiếu tiếp nhận này?'] : null,
+];
+/* Không có quyền nào trong menu (chỉ được xem) thì khỏi vẽ nút "Thao tác" rỗng */
+$coThaoTac = (bool) array_filter($mucThaoTac, function($m){ return !empty($m) && empty($m['chia']); });
 ?>
 @if (!empty($msg))
 <div class="alert alert-success alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-check-circle mr-1"></i> {{$msg}}</div>
@@ -22,15 +59,17 @@ $soCT  = count($chungTu['quotations']) + count($chungTu['sales_invoices']) + cou
         </h3>
         <div class="card-tools"><span class="badge badge-{{$badge[$item['status']] ?? 'secondary'}} p-2">{{$statuses[$item['status']] ?? $item['status']}}</span></div>
     </div>
-    <div class="card-body py-2">
-        <span class="mr-2 small text-muted">Chuyển trạng thái:</span>
-        @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-        @foreach ($statuses as $k => $ten)
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status='.$k}}"
-           class="btn btn-sm {{$item['status']===$k ? 'btn-'.($badge[$k] ?? 'secondary') : 'btn-outline-'.($badge[$k] ?? 'secondary')}}">{{$ten}}</a>
-        @endforeach
+    <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:8px">
+        <span class="small text-muted">Trạng thái:</span>
+        {!! o_chon_trang_thai($statuses, $item['status'], _WEB_URL . '/admin/' . $routeBase . '/set-status/' . $idTn . '?status={ma}', [], $quyenSua) !!}
+        @if ($coThaoTac)
+        <div class="ml-auto">
+            {!! menu_thao_tac('Thao tác', $mucThaoTac, ['kieu' => 'primary', 'phai' => true, 'icon' => 'fa-bolt']) !!}
+        </div>
         @endif
-        <div class="text-muted small mt-2">
+    </div>
+    <div class="card-body pt-0 pb-2">
+        <div class="text-muted small">
             Chủ xe:
             @if (!empty($item['chu_ten']))
                 <b>{{$item['chu_ten']}}</b> {{!empty($item['chu_sdt']) ? '· '.$item['chu_sdt'] : ''}}
@@ -46,23 +85,12 @@ $soCT  = count($chungTu['quotations']) + count($chungTu['sales_invoices']) + cou
 </div>
 
 <?php /* CHỨNG TỪ CỦA LẦN VÀO XƯỞNG NÀY — đây là chỗ trả lời "hôm ấy xe vào
-         làm những gì, hết bao nhiêu". Lập từ đây thì chứng từ tự gắn vào phiếu
-         và tự lấy xe, biển số, số km — không gõ lại. */ ?>
+         làm những gì, hết bao nhiêu". Lập từ menu "Thao tác" ở thanh trên (trước
+         10/12/2026 là bốn nút ở đầu thẻ này) thì chứng từ tự gắn vào phiếu và tự
+         lấy xe, biển số, số km — không gõ lại. */ ?>
 <div class="card card-outline card-primary">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-file-invoice mr-2"></i>Chứng từ của lần vào xưởng này</h3>
-        <div class="card-tools">
-            @if (route('admin/quotations/add'))
-            <a href="{{_WEB_URL.'/admin/quotations/add?reception_id='.$item['id']}}" class="btn btn-sm btn-outline-primary"><i class="fas fa-file-alt mr-1"></i> Lập đơn bán</a>
-            @endif
-            @if (route('admin/sales-invoices/add'))
-            <a href="{{_WEB_URL.'/admin/sales-invoices/add?reception_id='.$item['id']}}" class="btn btn-sm btn-outline-success"><i class="fas fa-file-invoice-dollar mr-1"></i> Lập hoá đơn</a>
-            @endif
-            @if (route('admin/warranty/add'))
-            <a href="{{_WEB_URL.'/admin/warranty/add?loai=bao_hanh&reception_id='.$item['id']}}" class="btn btn-sm btn-outline-info"><i class="fas fa-tools mr-1"></i> Phiếu bảo hành</a>
-            <a href="{{_WEB_URL.'/admin/warranty/add?loai=bao_tri&reception_id='.$item['id']}}" class="btn btn-sm btn-outline-info"><i class="fas fa-oil-can mr-1"></i> Phiếu bảo trì</a>
-            @endif
-        </div>
     </div>
     <div class="card-body">
         <div class="row">
@@ -178,9 +206,9 @@ $soCT  = count($chungTu['quotations']) + count($chungTu['sales_invoices']) + cou
         </div>
         <div class="card-footer">
             <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu</button>
-            @if (route('admin/'.$routeBase.'/delete/'.$item['id']) && $soCT === 0)
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" onclick="return confirm('Xoá phiếu tiếp nhận này?')" class="btn btn-outline-danger"><i class="fas fa-trash mr-1"></i> Xoá</a>
-            @endif
+            <?php /* Xoá đã lên menu "Thao tác" ở thanh trên (mẫu EMB 10/12/2026); phiếu đã
+                     có chứng từ thì mục Xoá khoá kèm lý do. Lý do trong mục phải ngắn (điện
+                     thoại không xuống dòng trong menu) nên cách xử lý vẫn ghi ở đây. */ ?>
             @if ($soCT > 0)
             <span class="text-muted small ml-2">Phiếu đã có {{$soCT}} chứng từ nên không xoá được — lập nhầm thì chuyển trạng thái "Đã huỷ".</span>
             @endif

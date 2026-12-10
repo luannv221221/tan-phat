@@ -158,10 +158,15 @@ foreach (['quotations/edit', 'sales-invoices/edit'] as $v){
     ok(strpos($s, "/print/'.\$item['id'].'?word=1'") !== false, "$v: co nut Tai Word");
 }
 
-// Hoa don da ghi so van phai in duoc — do moi la luc khach can to giay
-$hd = file_get_contents($goc . 'app/views/admin/sales-invoices/edit.php');
-ok(substr_count($hd, "?in=1") >= 2,
-   'Hoa don: in duoc ca khi con nhap lan khi da ghi so',
+// Hoa don da ghi so van phai in duoc — do moi la luc khach can to giay.
+// Truoc 10/12/2026 moi nhanh (nhap / da ghi so) co hang nut In rieng nen dem
+// ">= 2 lan ?in=1". Tu mau EMB anh gui 10/12/2026, In nam trong menu "In / Xuat
+// file" o THANH TREN, dung TRUOC nhanh `@if ($posted)` -> chung cho ca hai luc.
+$hd = codeOnly($goc . 'app/views/admin/sales-invoices/edit.php');
+$viTriIn    = strpos($hd, "?in=1");
+$viTriNhanh = strpos($hd, '@if ($posted)');
+ok($viTriIn !== false && $viTriNhanh !== false && $viTriIn < $viTriNhanh,
+   'Hoa don: in duoc ca khi con nhap lan khi da ghi so (menu In o thanh tren, chung hai nhanh)',
    'Ghi so xong moi la luc dua chung tu cho khach');
 
 // ---------------------------------------------------------------------------

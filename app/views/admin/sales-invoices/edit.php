@@ -79,12 +79,76 @@ $nhanVat   = count($__mucThue) > 1 ? 'nhiều mức'
 <div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
 @endif
 
+<?php
+/* ======================================================================
+   THANH TRÊN — theo mẫu EMB-don-ban.html anh gửi 10/12/2026 ("các nút
+   button em sửa thành dạng select cho tất cả các chức năng"), cùng kiểu màn
+   Đơn bán (quotations/edit.php).
+
+   Trước đây: chân form có Ghi sổ + In + Word + Xoá (nháp), hoặc In + Word +
+   Huỷ ghi sổ (đã ghi sổ) — điện thoại rớt mấy dòng. Giờ:
+     - Ô CHỌN trạng thái Nháp ↔ Đã ghi sổ: chọn là đi đúng URL nút cũ
+       (/post/<id>, /unpost/<id>), hỏi lại đúng câu cũ;
+     - menu "In / Xuất file": In / Lưu PDF, Tải Word, Xuất XML HĐĐT — CHUNG
+       cho cả nháp lẫn đã ghi sổ (ghi sổ xong mới là lúc in đưa khách);
+     - menu "Thao tác": Thu hồi HĐĐT, Xoá. Không làm được vì trạng thái thì
+       KHOÁ kèm lý do (không ẩn).
+   Khối Hoá đơn điện tử (form phát hành có ô nhập riêng) giữ nguyên bên dưới.
+   Controller tự kiểm lại mọi điều kiện (post, unpost, delete, einvoice*):
+   khoá ở đây chỉ để nhìn. Quyền: route() false thì bỏ hẳn mục.
+   ====================================================================== */
+$idHd       = (int) $item['id'];
+$quyenSua   = route('admin/' . $routeBase . '/edit/' . $idHd) !== false;
+$daPhatHanh = isset($item['einvoice_status']) && $item['einvoice_status'] === 'issued';
+
+$dsTrangThai = [0 => 'Nháp', 1 => 'Đã ghi sổ'];
+$urlTrangThai = [1 => _WEB_URL . '/admin/' . $routeBase . '/post/' . $idHd,
+                 0 => _WEB_URL . '/admin/' . $routeBase . '/unpost/' . $idHd];
+$hoiTrangThai = [1 => 'Ghi sổ hoá đơn này? (lưu trước nếu vừa sửa)',
+                 0 => 'Huỷ ghi sổ sẽ hoàn tồn kho. Tiếp tục?'];
+
+$khoaHddt = !$posted ? 'Chưa ghi sổ' : (!$daPhatHanh ? 'Chưa phát hành' : '');
+$mucIn = [
+    ['nhan' => 'In / Lưu PDF', 'icon' => 'fa-print', 'moi_tab' => true,
+     'url' => _WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?in=1'],
+    ['nhan' => 'Tải Word', 'icon' => 'fa-file-word',
+     'url' => _WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?word=1'],
+    /* Vạch ngăn chỉ thêm khi có mục theo sau: menu_thao_tac() bỏ vạch ở đầu
+       menu nhưng vẫn vẽ vạch thừa ở cuối nếu sau nó không còn mục nào. */
+    $quyenSua ? ['chia' => true] : null,
+    $quyenSua ? ['nhan' => 'Xuất XML HĐĐT', 'icon' => 'fa-file-code', 'khoa' => $khoaHddt,
+                 'url' => _WEB_URL . '/admin/' . $routeBase . '/einvoice-xml/' . $idHd] : null,
+];
+
+$urlXoaHd = route('admin/' . $routeBase . '/delete/' . $idHd);
+$mucThaoTac = [
+    $quyenSua ? ['nhan' => 'Thu hồi HĐĐT', 'icon' => 'fa-undo', 'khoa' => $khoaHddt,
+                 'url' => _WEB_URL . '/admin/' . $routeBase . '/einvoice-revoke/' . $idHd,
+                 'hoi' => 'Thu hồi HĐĐT này?'] : null,
+    $urlXoaHd !== false ? ['chia' => true] : null,
+    $urlXoaHd !== false ? ['nhan' => 'Xoá hoá đơn', 'icon' => 'fa-trash', 'nguy' => true,
+                           'khoa' => $posted ? 'Đã ghi sổ, huỷ ghi sổ trước' : '',
+                           'url' => $urlXoaHd, 'hoi' => 'Xoá hoá đơn nháp này?'] : null,
+];
+/* Không có quyền nào trong menu (chỉ được xem) thì khỏi vẽ nút "Thao tác" rỗng */
+$coThaoTac = (bool) array_filter($mucThaoTac, function($m){ return !empty($m) && empty($m['chia']); });
+?>
 <div class="card {{$posted?'card-outline card-primary':'card-outline card-secondary'}}">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-file-invoice mr-2"></i>Hoá đơn <code>{{$item['invoice_no']}}</code></h3>
         <div class="card-tools">
             {!! $posted ? '<span class="badge badge-primary p-2">Đã ghi sổ</span>' : '<span class="badge badge-secondary p-2">Nháp</span>' !!}
         </div>
+    </div>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:8px">
+        <span class="small text-muted">Trạng thái:</span>
+        {!! o_chon_trang_thai($dsTrangThai, $posted ? 1 : 0, '', [], $quyenSua, $hoiTrangThai, $urlTrangThai) !!}
+        {!! menu_thao_tac('In / Xuất file', $mucIn, ['icon' => 'fa-print']) !!}
+        @if ($coThaoTac)
+        <div class="ml-auto">
+            {!! menu_thao_tac('Thao tác', $mucThaoTac, ['kieu' => 'primary', 'phai' => true, 'icon' => 'fa-bolt']) !!}
+        </div>
+        @endif
     </div>
     <?php
     /* TỪ BÁO GIÁ NÀO RA — trước đây chỉ có một câu chữ nằm trong ô ghi chú,
@@ -159,11 +223,10 @@ $nhanVat   = count($__mucThue) > 1 ? 'nhiều mức'
                 <dt class="col-sm-3">Số hoá đơn</dt><dd class="col-sm-9"><b>{{$item['einvoice_no']}}</b></dd>
                 <dt class="col-sm-3">Ngày phát hành</dt><dd class="col-sm-9">{{$item['einvoice_issued_at']}}</dd>
             </dl>
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/einvoice-xml/'.$item['id']}}" class="btn btn-primary"><i class="fas fa-download mr-1"></i> Xuất XML</a>
-            @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/einvoice-revoke/'.$item['id']}}" onclick="return confirm('Thu hồi HĐĐT này?')" class="btn btn-outline-danger"><i class="fas fa-undo mr-1"></i> Thu hồi</a>
-            @endif
-            <p class="text-muted small mt-2 mb-0"><i class="fas fa-info-circle mr-1"></i> XML theo cấu trúc tham khảo (TT78/NĐ123) để nộp phần mềm HĐĐT. Hệ thống không nối trực tiếp nhà cung cấp HĐĐT.</p>
+            <?php /* Hai nút Xuất XML + Thu hồi đã lên thanh trên (mẫu EMB 10/12/2026):
+                     "Xuất XML HĐĐT" ở menu In / Xuất file, "Thu hồi HĐĐT" ở menu Thao tác.
+                     Form phát hành (có ô nhập) vẫn ở nguyên khối này. */ ?>
+            <p class="text-muted small mb-0"><i class="fas fa-info-circle mr-1"></i> Tải XML ở menu <b>In / Xuất file</b>, thu hồi ở menu <b>Thao tác</b> phía trên. XML theo cấu trúc tham khảo (TT78/NĐ123) để nộp phần mềm HĐĐT. Hệ thống không nối trực tiếp nhà cung cấp HĐĐT.</p>
         @else
             @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
             <form action="{{_WEB_URL.'/admin/'.$routeBase.'/einvoice/'.$item['id']}}" method="post" class="form-row align-items-end">
@@ -182,12 +245,8 @@ $nhanVat   = count($__mucThue) > 1 ? 'nhiều mức'
     </div>
 
     <div class="card"><div class="card-body">
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?in=1'}}" target="_blank" class="btn btn-sm btn-outline-dark"><i class="fas fa-print mr-1"></i> In / Lưu PDF</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?word=1'}}" class="btn btn-sm btn-outline-dark"><i class="fas fa-file-word mr-1"></i> Tải Word</a>
-        <span class="mx-2 text-muted">|</span>
-        @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/unpost/'.$item['id']}}" onclick="return confirm('Huỷ ghi sổ sẽ hoàn tồn kho. Tiếp tục?')" class="btn btn-warning"><i class="fas fa-unlock mr-1"></i> Huỷ ghi sổ</a>
-        @endif
+        <?php /* In / Word / Huỷ ghi sổ đã lên thanh trên (mẫu EMB 10/12/2026):
+                 Huỷ ghi sổ = chọn "Nháp" ở ô Trạng thái. */ ?>
         <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default"><i class="fas fa-arrow-left mr-1"></i> Về danh sách</a>
     </div></div>
 @else
@@ -324,14 +383,8 @@ $nhanVat   = count($__mucThue) > 1 ? 'nhiều mức'
 
         <div class="card"><div class="card-body">
             <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu</button>
-            @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/post/'.$item['id']}}" onclick="return confirm('Ghi sổ hoá đơn này? (lưu trước nếu vừa sửa)')" class="btn btn-success"><i class="fas fa-lock mr-1"></i> Ghi sổ</a>
-            @endif
-    <a href="{{_WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?in=1'}}" target="_blank" class="btn btn-sm btn-outline-dark"><i class="fas fa-print mr-1"></i> In / Lưu PDF</a>
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?word=1'}}" class="btn btn-sm btn-outline-dark"><i class="fas fa-file-word mr-1"></i> Tải Word</a>
-            @if (route('admin/'.$routeBase.'/delete/'.$item['id']))
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" onclick="return confirm('Xoá hoá đơn nháp này?')" class="btn btn-outline-danger"><i class="fas fa-trash mr-1"></i> Xoá</a>
-            @endif
+            <?php /* Ghi sổ / In / Word / Xoá đã lên thanh trên (mẫu EMB 10/12/2026):
+                     Ghi sổ = chọn "Đã ghi sổ" ở ô Trạng thái. */ ?>
             <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default">Về danh sách</a>
         </div></div>
     </form>

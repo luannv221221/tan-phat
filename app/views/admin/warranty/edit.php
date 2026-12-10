@@ -5,6 +5,52 @@ $v = function($field, $default = '') use ($old, $item){
 };
 $badge = ['received' => 'secondary', 'processing' => 'warning', 'done' => 'success', 'cancelled' => 'danger'];
 $__laBaoTri = ($loai === 'bao_tri');
+
+/* ======================================================================
+   THANH TRÊN — theo mẫu EMB-don-ban.html anh gửi 10/12/2026 ("các nút
+   button em sửa thành dạng select cho tất cả các chức năng"), cùng kiểu màn
+   Đơn bán (quotations/edit.php).
+
+   Trước đây: hàng 4 nút trạng thái + "Hẹn lần bảo trì kế tiếp", hai nút BB ở
+   đầu thẻ Biên bản, nút Xoá ở chân form. Giờ:
+     - Ô CHỌN trạng thái đi set-status cũ (nút cũ không hỏi lại);
+     - menu "In / Xuất file": in từng biên bản giao nhận (bảng biên bản bên
+       dưới vẫn giữ nút In / Xoá từng dòng);
+     - menu "Thao tác": lập BB nhận / trả thiết bị, Hẹn lần bảo trì kế tiếp
+       (chỉ phiếu bảo trì; chưa Hoàn tất thì KHOÁ kèm lý do — trước đây ẩn),
+       Xoá phiếu.
+   ====================================================================== */
+$idPhieu  = (int) $item['id'];
+$quyenSua = route('admin/' . $routeBase . '/edit/' . $idPhieu) !== false;
+
+$mucIn = [];
+foreach ((array) $handovers as $h){
+    $mucIn[] = ['nhan' => 'In ' . $h['handover_no'] . ($h['type'] === 'return' ? ' (trả thiết bị)' : ' (nhận thiết bị)'),
+                'icon' => 'fa-print', 'moi_tab' => true,
+                'url' => _WEB_URL . '/admin/' . $routeBase . '/handover-print/' . (int) $h['id']];
+}
+if (empty($mucIn)) $mucIn[] = ['nhan' => 'In biên bản', 'khoa' => 'Chưa có biên bản'];
+
+$urlXoaPhieu = route('admin/' . $routeBase . '/delete/' . $idPhieu);
+$mucThaoTac = [
+    $quyenSua ? ['nhan' => 'Lập BB nhận thiết bị', 'icon' => 'fa-arrow-down',
+                 'url' => _WEB_URL . '/admin/' . $routeBase . '/handover-add/' . $idPhieu . '?type=receive'] : null,
+    $quyenSua ? ['nhan' => 'Lập BB trả thiết bị', 'icon' => 'fa-arrow-up',
+                 'url' => _WEB_URL . '/admin/' . $routeBase . '/handover-add/' . $idPhieu . '?type=return'] : null,
+    /* Bảo trì xong thì hẹn luôn lần sau khi khách còn đứng ở quầy — điền sẵn
+       khách và xe, người trực chỉ chọn ngày hẹn. */
+    ($__laBaoTri && route('admin/' . $routeBase . '/add'))
+        ? ['nhan' => 'Hẹn lần bảo trì kế tiếp', 'icon' => 'fa-redo',
+           'khoa' => $item['status'] !== 'done' ? 'Chưa hoàn tất' : '',
+           'url' => _WEB_URL . '/admin/' . $routeBase . '/add?loai=bao_tri&tu=' . $idPhieu] : null,
+    /* Vạch ngăn chỉ thêm khi có mục Xoá theo sau: menu_thao_tac() bỏ vạch ở đầu
+       menu nhưng vẫn vẽ vạch thừa ở cuối nếu sau nó không còn mục nào. */
+    $urlXoaPhieu !== false ? ['chia' => true] : null,
+    $urlXoaPhieu !== false ? ['nhan' => 'Xoá phiếu', 'icon' => 'fa-trash', 'nguy' => true,
+                              'url' => $urlXoaPhieu, 'hoi' => 'Xoá phiếu này?'] : null,
+];
+/* Không có quyền nào trong menu (chỉ được xem) thì khỏi vẽ nút "Thao tác" rỗng */
+$coThaoTac = (bool) array_filter($mucThaoTac, function($m){ return !empty($m) && empty($m['chia']); });
 ?>
 @if (!empty($msg))
 <div class="alert alert-success alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-check-circle mr-1"></i> {{$msg}}</div>
@@ -20,23 +66,21 @@ $__laBaoTri = ($loai === 'bao_tri');
             <span class="badge badge-{{$__laBaoTri ? 'info' : 'primary'}} mr-1">{{$loais[$loai]}}</span>
             Phiếu <code>{{$item['request_no']}}</code>
         </h3>
-        <div class="card-tools"><span class="badge badge-{{$badge[$item['status']] ?? 'secondary'}} p-2">{{$statuses[$item['status']] ?? $item['status']}}</span></div>
+        <div class="card-tools">
+            @if (!empty($item['completed_date']))
+            <span class="small text-muted mr-2">Hoàn tất: {{$item['completed_date']}}</span>
+            @endif
+            <span class="badge badge-{{$badge[$item['status']] ?? 'secondary'}} p-2">{{$statuses[$item['status']] ?? $item['status']}}</span>
+        </div>
     </div>
-    <div class="card-body py-2">
-        <span class="mr-2 small text-muted">Chuyển trạng thái:</span>
-        @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=received'}}" class="btn btn-sm btn-outline-secondary">Tiếp nhận</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=processing'}}" class="btn btn-sm btn-outline-warning">Đang xử lý</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=done'}}" class="btn btn-sm btn-outline-success">Hoàn tất</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=cancelled'}}" class="btn btn-sm btn-outline-danger">Huỷ</a>
-        @endif
-        <?php /* Bảo trì xong thì hẹn luôn lần sau khi khách còn đứng ở quầy —
-                 điền sẵn khách và xe, người trực chỉ chọn ngày hẹn. */ ?>
-        @if ($__laBaoTri && $item['status'] === 'done' && route('admin/'.$routeBase.'/add'))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/add?loai=bao_tri&tu='.$item['id']}}" class="btn btn-sm btn-info ml-2"><i class="fas fa-redo mr-1"></i> Hẹn lần bảo trì kế tiếp</a>
-        @endif
-        @if (!empty($item['completed_date']))
-        <span class="float-right text-muted small">Hoàn tất: {{$item['completed_date']}}</span>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:8px">
+        <span class="small text-muted">Trạng thái:</span>
+        {!! o_chon_trang_thai($statuses, $item['status'], _WEB_URL . '/admin/' . $routeBase . '/set-status/' . $idPhieu . '?status={ma}', [], $quyenSua) !!}
+        {!! menu_thao_tac('In / Xuất file', $mucIn, ['icon' => 'fa-print']) !!}
+        @if ($coThaoTac)
+        <div class="ml-auto">
+            {!! menu_thao_tac('Thao tác', $mucThaoTac, ['kieu' => 'primary', 'phai' => true, 'icon' => 'fa-bolt']) !!}
+        </div>
         @endif
     </div>
 </div>
@@ -44,12 +88,7 @@ $__laBaoTri = ($loai === 'bao_tri');
 <div class="card card-outline card-info">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-file-signature mr-2"></i>Biên bản giao nhận thiết bị</h3>
-        <div class="card-tools">
-            @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/handover-add/'.$item['id'].'?type=receive'}}" class="btn btn-sm btn-outline-info"><i class="fas fa-arrow-down mr-1"></i> BB nhận thiết bị</a>
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/handover-add/'.$item['id'].'?type=return'}}" class="btn btn-sm btn-outline-success"><i class="fas fa-arrow-up mr-1"></i> BB trả thiết bị</a>
-            @endif
-        </div>
+        <?php /* Hai nút lập BB nhận / trả đã lên menu "Thao tác" ở thanh trên (mẫu EMB 10/12/2026). */ ?>
     </div>
     <div class="card-body table-responsive p-0">
         <table class="table table-sm mb-0">
@@ -79,7 +118,7 @@ $__laBaoTri = ($loai === 'bao_tri');
                 </tr>
                 @endforeach
             @else
-                <tr><td colspan="5" class="text-center text-muted py-3">Chưa có biên bản. Bấm <b>BB nhận thiết bị</b> khi tiếp nhận, <b>BB trả thiết bị</b> khi hoàn tất.</td></tr>
+                <tr><td colspan="5" class="text-center text-muted py-3">Chưa có biên bản. Ở menu <b>Thao tác</b> phía trên: chọn <b>Lập BB nhận thiết bị</b> khi tiếp nhận, <b>Lập BB trả thiết bị</b> khi hoàn tất.</td></tr>
             @endif
             </tbody>
         </table>
@@ -183,9 +222,7 @@ $__laBaoTri = ($loai === 'bao_tri');
     </div>
     <div class="card-footer">
         <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu</button>
-        @if (route('admin/'.$routeBase.'/delete/'.$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" onclick="return confirm('Xoá phiếu này?')" class="btn btn-outline-danger"><i class="fas fa-trash mr-1"></i> Xoá</a>
-        @endif
+        <?php /* Xoá đã lên menu "Thao tác" ở thanh trên (mẫu EMB 10/12/2026). */ ?>
         <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default">Về danh sách</a>
     </div>
     </div>

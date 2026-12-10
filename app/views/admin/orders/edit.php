@@ -6,26 +6,81 @@
 <div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
 @endif
 
+<?php
+/* ======================================================================
+   THANH TRÊN — theo mẫu EMB-don-ban.html anh gửi 10/12/2026 ("các nút
+   button em sửa thành dạng select cho tất cả các chức năng"), cùng kiểu màn
+   Đơn bán (quotations/edit.php).
+
+   Trước đây: hàng 5 nút trạng thái + chân trang Tạo hoá đơn / Xoá đơn. Giờ:
+     - Ô CHỌN trạng thái: đúng 5 lựa chọn của 5 nút cũ (Xác nhận, Đang giao,
+       Hoàn thành, Hoàn hàng, Huỷ) đi set-status cũ; "Chờ xử lý" chỉ hiện khi
+       đơn đang ở đó (nút cũ không có đường quay về). Hoàn thành / Hoàn hàng
+       hỏi lại đúng câu cũ vì động tới tồn kho.
+     - menu "Thao tác": Tạo hoá đơn bán / Mở hoá đơn, Xoá đơn.
+   Đơn web không có bản in nên không có menu In. Controller (setStatus,
+   invoice, delete) tự kiểm lại mọi điều kiện — kể cả cờ stock_applied.
+   ====================================================================== */
+$idDh     = (int) $item['id'];
+$quyenSua = route('admin/' . $routeBase . '/edit/' . $idDh) !== false;
+
+$coNut = ['confirmed', 'shipping', 'completed', 'returned', 'cancelled'];
+$dsTrangThai = [];
+foreach ($statuses as $ma => $nhanTT){
+    if ($ma === $item['status'] || in_array($ma, $coNut, true)) $dsTrangThai[$ma] = $nhanTT;
+}
+$hoiTrangThai = [
+    'completed' => 'Hoàn thành đơn này sẽ TRỪ TỒN KHO. Tiếp tục?',
+    'returned'  => 'Hoàn hàng sẽ CỘNG TỒN KHO trở lại. Tiếp tục?',
+];
+
+$mucHoaDon = null;
+if (!empty($invoice)){
+    $urlHdDon = route('admin/sales-invoices/edit/' . (int) $invoice['id']);
+    if ($urlHdDon !== false){
+        $mucHoaDon = ['nhan' => 'Mở hoá đơn ' . $invoice['invoice_no'] . ((int) $invoice['status'] === 1 ? ' (đã ghi sổ)' : ' (nháp)'),
+                      'icon' => 'fa-file-invoice', 'url' => $urlHdDon];
+    }
+} elseif ($quyenSua && route('admin/sales-invoices/add')){
+    $mucHoaDon = ['nhan' => 'Tạo hoá đơn bán', 'icon' => 'fa-file-invoice-dollar',
+                  'url' => _WEB_URL . '/admin/' . $routeBase . '/invoice/' . $idDh,
+                  'hoi' => 'Tạo hoá đơn bán từ đơn này? (ghi sổ hoá đơn sẽ trừ tồn kho & ghi doanh thu)'];
+}
+$urlXoaDh = route('admin/' . $routeBase . '/delete/' . $idDh);
+/* Vạch ngăn chỉ thêm khi có mục Xoá theo sau: menu_thao_tac() bỏ vạch ở đầu
+   menu nhưng vẫn vẽ vạch thừa ở cuối nếu sau nó không còn mục nào. */
+$mucThaoTac = [
+    $mucHoaDon,
+    $urlXoaDh !== false ? ['chia' => true] : null,
+    $urlXoaDh !== false ? ['nhan' => 'Xoá đơn', 'icon' => 'fa-trash', 'nguy' => true,
+                           'url' => $urlXoaDh, 'hoi' => 'Xoá đơn này?'] : null,
+];
+/* Không có quyền nào trong menu (chỉ được xem) thì khỏi vẽ nút "Thao tác" rỗng */
+$coThaoTac = (bool) array_filter($mucThaoTac, function($m){ return !empty($m) && empty($m['chia']); });
+?>
 <div class="card card-outline card-primary">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-shopping-bag mr-2"></i>Đơn <code>{{$item['order_no']}}</code></h3>
-        <div class="card-tools">{!! !empty($reserving) ? '<span class="badge badge-secondary p-2 mr-1" title="Đang giữ tồn cho đơn này"><i class="fas fa-lock mr-1"></i>Đang giữ tồn</span>' : '' !!}<span class="badge badge-{{$badge[$item['status']] ?? 'secondary'}} p-2">{{$statuses[$item['status']] ?? $item['status']}}</span></div>
+        <div class="card-tools">
+            <?php if (!empty($invoice)): ?>
+            <span class="small text-muted mr-2">Hoá đơn <code><?php echo e($invoice['invoice_no']); ?></code></span>
+            <?php endif; ?>
+            {!! !empty($reserving) ? '<span class="badge badge-secondary p-2 mr-1" title="Đang giữ tồn cho đơn này"><i class="fas fa-lock mr-1"></i>Đang giữ tồn</span>' : '' !!}<span class="badge badge-{{$badge[$item['status']] ?? 'secondary'}} p-2">{{$statuses[$item['status']] ?? $item['status']}}</span>
+        </div>
     </div>
-    <div class="card-body py-2">
-        <span class="mr-2 small text-muted">Chuyển trạng thái:</span>
-        @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=confirmed'}}" class="btn btn-sm btn-outline-info">Xác nhận</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=shipping'}}" class="btn btn-sm btn-outline-primary">Đang giao</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=completed'}}" class="btn btn-sm btn-outline-success" onclick="return confirm('Hoàn thành đơn này sẽ TRỪ TỒN KHO. Tiếp tục?')">Hoàn thành</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=returned'}}" class="btn btn-sm btn-outline-warning" onclick="return confirm('Hoàn hàng sẽ CỘNG TỒN KHO trở lại. Tiếp tục?')">Hoàn hàng</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=cancelled'}}" class="btn btn-sm btn-outline-danger">Huỷ</a>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:8px">
+        <span class="small text-muted">Trạng thái:</span>
+        {!! o_chon_trang_thai($dsTrangThai, $item['status'], _WEB_URL . '/admin/' . $routeBase . '/set-status/' . $idDh . '?status={ma}', [], $quyenSua, $hoiTrangThai) !!}
+        @if ($coThaoTac)
+        <div class="ml-auto">
+            {!! menu_thao_tac('Thao tác', $mucThaoTac, ['kieu' => 'primary', 'phai' => true, 'icon' => 'fa-bolt']) !!}
+        </div>
         @endif
-
-        {!! !empty($item['stock_applied'])
-            ? '<div class="mt-2 small text-success"><i class="fas fa-check-circle mr-1"></i>Đơn này ĐÃ trừ tồn kho'
-              . (!empty($warehouseName) ? ' tại ' . e($warehouseName) : '') . '.</div>'
-            : '' !!}
     </div>
+    {!! !empty($item['stock_applied'])
+        ? '<div class="card-body pt-0 pb-2 small text-success"><i class="fas fa-check-circle mr-1"></i>Đơn này ĐÃ trừ tồn kho'
+          . (!empty($warehouseName) ? ' tại ' . e($warehouseName) : '') . '.</div>'
+        : '' !!}
 </div>
 
 <div class="row">
@@ -78,15 +133,6 @@
 </div>
 
 <div class="card"><div class="card-body">
-    @if (!empty($invoice))
-    <a href="{{_WEB_URL.'/admin/sales-invoices/edit/'.$invoice['id']}}" class="btn btn-info"><i class="fas fa-file-invoice mr-1"></i> Hoá đơn {{$invoice['invoice_no']}} {!! $invoice['status']==1 ? '<span class="badge badge-light ml-1">đã ghi sổ</span>' : '<span class="badge badge-light ml-1">nháp</span>' !!}</a>
-    @else
-        @if (route('admin/'.$routeBase.'/edit/'.$item['id']) && route('admin/sales-invoices/add'))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/invoice/'.$item['id']}}" onclick="return confirm('Tạo hoá đơn bán từ đơn này? (ghi sổ hoá đơn sẽ trừ tồn kho & ghi doanh thu)')" class="btn btn-success"><i class="fas fa-file-invoice-dollar mr-1"></i> Tạo hoá đơn bán</a>
-        @endif
-    @endif
-    @if (route('admin/'.$routeBase.'/delete/'.$item['id']))
-    <a href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" onclick="return confirm('Xoá đơn này?')" class="btn btn-outline-danger"><i class="fas fa-trash mr-1"></i> Xoá đơn</a>
-    @endif
+    <?php /* Tạo hoá đơn bán / Mở hoá đơn / Xoá đơn đã lên menu "Thao tác" ở thanh trên (mẫu EMB 10/12/2026). */ ?>
     <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default">Về danh sách</a>
 </div></div>

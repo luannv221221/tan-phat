@@ -19,10 +19,44 @@ $gt = function($k, $mac = '') use ($old, $item){
     return $mac;
 };
 $laThu = $loai === 'thu';
+
+/* ======================================================================
+   THANH TRÊN — theo mẫu EMB-don-ban.html anh gửi 10/12/2026 ("các nút
+   button em sửa thành dạng select cho tất cả các chức năng"), cùng kiểu màn
+   Đơn bán (quotations/edit.php).
+
+   Trước đây chân form có In phiếu + Huỷ phiếu / Bỏ huỷ. Giờ:
+     - Ô CHỌN trạng thái Còn hiệu lực ↔ Đã huỷ: cả hai chiều đi đúng URL nút
+       cũ /huy/<id> (controller đảo trạng thái); Huỷ hỏi lại đúng câu cũ, Bỏ
+       huỷ không hỏi (nút cũ không hỏi). HUỶ, KHÔNG XOÁ: chứng từ tiền mà biến
+       mất thì báo cáo hôm qua khác hôm nay và không ai giải thích được.
+     - menu "In / Xuất file": In phiếu, Tải Word (?word=1 — cùng đường in,
+       bản in vẫn có link này).
+   Phiếu thu / chi không còn thao tác nào khác nên không có menu "Thao tác".
+   ====================================================================== */
+$idPhieu     = (int) $item['id'];
+$conHieuLuc  = (int) $item['status'] === 1;
+$quyenSua    = route('admin/' . $routeBase . '/edit/' . $idPhieu) !== false;
+$dsTrangThai = [1 => 'Còn hiệu lực', 0 => 'Đã huỷ'];
+$hoiTrangThai = [0 => 'Huỷ phiếu ' . $item['voucher_no'] . '? Phiếu vẫn còn trong danh sách nhưng không tính vào báo cáo nữa.'];
+$mucIn = [
+    ['nhan' => 'In phiếu', 'icon' => 'fa-print', 'moi_tab' => true,
+     'url' => _WEB_URL . '/admin/' . $routeBase . '/in/' . $idPhieu],
+    ['nhan' => 'Tải Word', 'icon' => 'fa-file-word',
+     'url' => _WEB_URL . '/admin/' . $routeBase . '/in/' . $idPhieu . '?word=1'],
+];
 ?>
 <div class="card card-outline <?php echo $laThu ? 'card-success' : 'card-danger'; ?>">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-receipt mr-2"></i>{{$page_name}}</h3>
+        <div class="card-tools">
+            <span class="badge badge-<?php echo $conHieuLuc ? 'success' : 'secondary'; ?> p-2"><?php echo $conHieuLuc ? 'Còn hiệu lực' : 'Đã huỷ'; ?></span>
+        </div>
+    </div>
+    <div class="card-body py-2 border-bottom d-flex flex-wrap align-items-center" style="gap:8px">
+        <span class="small text-muted">Trạng thái:</span>
+        {!! o_chon_trang_thai($dsTrangThai, $conHieuLuc ? 1 : 0, _WEB_URL . '/admin/' . $routeBase . '/huy/' . $idPhieu, [], $quyenSua, $hoiTrangThai) !!}
+        {!! menu_thao_tac('In / Xuất file', $mucIn, ['icon' => 'fa-print']) !!}
     </div>
     <form action="" method="post">
         <?php echo csrf_field(); ?>
@@ -55,7 +89,7 @@ $laThu = $loai === 'thu';
             <div class="alert alert-secondary">
                 <i class="fas fa-ban mr-1"></i>
                 Phiếu này <strong>đã huỷ</strong> — không sửa được và không tính vào báo cáo.
-                Bỏ huỷ ở chân trang nếu cần dùng lại.
+                Cần dùng lại thì chọn <strong>Còn hiệu lực</strong> ở ô Trạng thái phía trên.
             </div>
             <?php endif; ?>
 
@@ -186,20 +220,7 @@ $laThu = $loai === 'thu';
             <?php if ((int) $item['status'] === 1): ?>
             <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu phiếu</button>
             <?php endif; ?>
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/in/'.$item['id']}}" target="_blank" rel="noopener"
-               class="btn btn-default"><i class="fas fa-print mr-1"></i> In phiếu</a>
-            <?php /* HUỶ, KHÔNG XOÁ: chứng từ tiền mà biến mất thì báo cáo hôm qua
-                     khác hôm nay và không ai giải thích được. */ ?>
-            @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-            <?php if ((int) $item['status'] === 1): ?>
-            <a onclick="return confirm('Huỷ phiếu {{$item['voucher_no']}}? Phiếu vẫn còn trong danh sách nhưng không tính vào báo cáo nữa.')"
-               href="{{_WEB_URL.'/admin/'.$routeBase.'/huy/'.$item['id']}}"
-               class="btn btn-outline-danger ml-auto"><i class="fas fa-ban mr-1"></i> Huỷ phiếu</a>
-            <?php else: ?>
-            <a href="{{_WEB_URL.'/admin/'.$routeBase.'/huy/'.$item['id']}}"
-               class="btn btn-outline-success ml-auto"><i class="fas fa-undo mr-1"></i> Bỏ huỷ</a>
-            <?php endif; ?>
-            @endif
+            <?php /* In phiếu + Huỷ phiếu / Bỏ huỷ đã lên thanh trên (mẫu EMB 10/12/2026). */ ?>
             <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default">Quay lại</a>
         </div>
     </form>
