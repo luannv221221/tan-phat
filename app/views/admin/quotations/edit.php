@@ -73,115 +73,121 @@ $tabs = [
 <div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
 @endif
 
+<?php
+/* ======================================================================
+   THANH TRÊN — theo mẫu EMB-don-ban.html anh gửi 10/12/2026: "các nút
+   button em sửa thành dạng select cho tất cả các chức năng".
+
+   Trước đây: một hàng 4 nút trạng thái + In + Word + Phiếu xuất kho +
+   Chuyển thành hoá đơn — điện thoại rớt ba bốn dòng. Giờ: Ô CHỌN trạng thái,
+   menu "In / Xuất file", menu "Thao tác". Mục không làm được thì KHOÁ kèm lý
+   do (không ẩn) — thấy "Thu tiền nhanh — Đã đủ" là biết đơn đã thu đủ.
+   Controller vẫn tự kiểm lại mọi điều kiện ở đây (xuatKho, setStatus,
+   convert, delete, Phieuthu::add): khoá trên giao diện chỉ để nhìn.
+
+   PHP thuần: bộ biên dịch view không có @elseif (core/Template.php).
+   ====================================================================== */
+$idDon     = (int) $item['id'];
+$quyenSua  = route('admin/' . $routeBase . '/edit/' . $idDon) !== false;
+$daChot    = isset($item['status']) && $item['status'] === 'accepted';
+$hdCua     = !empty($hoaDon) ? $hoaDon : null;
+$daTuChoi  = isset($item['status']) && $item['status'] === 'rejected';
+$urlThemHd = route('admin/sales-invoices/add');
+$hdGhiSo   = !empty($hdCua) && (int) $hdCua['status'] === 1;
+
+/* XUẤT KHO THEO ĐƠN (khách 30/11/2026) — từng mặt hàng đặt / đã xuất / còn */
+$dsConLai  = (array) (isset($conLai) ? $conLai : []);
+$dsPx      = (array) (isset($phieuXuat) ? $phieuXuat : []);
+$tongDat = $tongXuat = $conHang = 0.0;
+$coNhap  = false;
+foreach ($dsConLai as $cl){
+    $tongDat  += (float) $cl['dat'];
+    $tongXuat += (float) $cl['ghi_so'];
+    $conHang  += (float) $cl['con'];
+    if ($cl['nhap'] > 0) $coNhap = true;
+}
+$coHangKho = !empty($dsConLai);
+$quyenXuat = route('admin/goods-issues/add') !== false;
+$khoaXuat  = !$daChot ? 'Chưa chốt'
+           : (!$coHangKho ? 'Không có hàng hoá'
+           : ($hdGhiSo ? 'Hoá đơn đã ghi sổ'
+           : ($conHang <= 0 ? 'Đã đủ' : '')));
+/* Giao đủ: không có hàng qua kho, hoặc phiếu xuất đã ghi sổ đủ, hoặc hoá đơn
+   đã ghi sổ (hoá đơn trừ kho phần chưa xuất — Salesinvoices::tachTheoPhieuXuat). */
+$xuatDu    = !$coHangKho || $tongXuat >= $tongDat || $hdGhiSo;
+$urlXuat   = _WEB_URL . '/admin/' . $routeBase . '/xuat-kho/' . $idDon;
+
+/* THU TIỀN THEO ĐƠN (mẫu EMB 10/12/2026, migration 000130) */
+$dsPt      = (array) (isset($phieuThu) ? $phieuThu : []);
+$tongTT    = (float) $item['total_amount'];
+$daThuTien = (float) (isset($daThu) ? $daThu : 0);
+$conThu    = max(0.0, $tongTT - $daThuTien);
+$quyenThu  = route('admin/phieu-thu/add') !== false;
+$khoaThu   = !$daChot ? 'Chưa chốt'
+           : ($tongTT <= 0 ? 'Đơn chưa có tiền'
+           : ($conThu <= 0 ? 'Đã đủ' : ''));
+$urlThu    = _WEB_URL . '/admin/phieu-thu/add?don_ban=' . $idDon;
+$soPtHieuLuc = 0;
+foreach ($dsPt as $pt) if ((int) $pt['status'] === 1) $soPtHieuLuc++;
+
+/* Đơn đã có chứng từ: không lùi khỏi "Chấp nhận", không xoá (controller chặn y hệt) */
+$coChungTu = !empty($dsPx) || $soPtHieuLuc > 0;
+$khoaTT = [];
+if ($daChot && $coChungTu){
+    foreach ($statuses as $ma => $nhanTT) if ($ma !== 'accepted') $khoaTT[$ma] = 'Đơn đã có phiếu xuất / phiếu thu';
+}
+
+$mucHoaDon = null;
+if (!empty($hdCua)){
+    $urlHdCua  = route('admin/sales-invoices/edit/' . (int) $hdCua['id']);
+    $mucHoaDon = ['nhan' => 'Mở hoá đơn ' . $hdCua['invoice_no'], 'icon' => 'fa-file-invoice',
+                  'url' => $urlHdCua !== false ? $urlHdCua : ''];
+} elseif ($daTuChoi){
+    $mucHoaDon = ['nhan' => 'Chuyển thành hoá đơn', 'khoa' => 'Khách đã từ chối'];
+} elseif ($urlThemHd !== false){
+    $mucHoaDon = ['nhan' => 'Chuyển thành hoá đơn', 'icon' => 'fa-file-export',
+                  'url' => _WEB_URL . '/admin/' . $routeBase . '/convert/' . $idDon,
+                  'hoi' => 'Tạo hoá đơn bán (nháp) từ đơn bán này?'];
+}
+$urlXoa = route('admin/' . $routeBase . '/delete/' . $idDon);
+
+$mucThaoTac = [
+    $quyenXuat ? ['nhan' => 'Xuất kho nhanh', 'icon' => 'fa-dolly', 'khoa' => $khoaXuat, 'url' => $urlXuat,
+                  'hoi' => 'Lập phiếu xuất kho (nháp) với số lượng còn lại của đơn này?'] : null,
+    $quyenThu  ? ['nhan' => 'Thu tiền nhanh', 'icon' => 'fa-hand-holding-usd', 'khoa' => $khoaThu, 'url' => $urlThu] : null,
+    ['chia' => true],
+    $mucHoaDon,
+    ['chia' => true],
+    $urlXoa !== false ? ['nhan' => 'Xoá đơn bán', 'icon' => 'fa-trash', 'nguy' => true,
+                         'khoa' => $coChungTu ? 'Đã có phiếu xuất / phiếu thu' : '',
+                         'url' => $urlXoa, 'hoi' => 'Xoá đơn bán này?'] : null,
+];
+$mucIn = [
+    ['nhan' => 'In / Lưu PDF', 'icon' => 'fa-print', 'moi_tab' => true,
+     'url' => _WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?in=1'],
+    ['nhan' => 'Tải Word', 'icon' => 'fa-file-word',
+     'url' => _WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?word=1'],
+];
+?>
 <div class="card card-outline card-primary">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-file-invoice-dollar mr-2"></i>Đơn bán <code>{{$item['quote_no']}}</code></h3>
-        <div class="card-tools"><span class="badge badge-{{$badge[$item['status']] ?? 'secondary'}} p-2">{{$statuses[$item['status']] ?? $item['status']}}</span></div>
-    </div>
-    <div class="card-body py-2">
-        <span class="mr-2 small text-muted">Chuyển trạng thái:</span>
-        @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=sent'}}" class="btn btn-sm btn-outline-info">Đã gửi</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=accepted'}}" class="btn btn-sm btn-outline-success">Chấp nhận</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=rejected'}}" class="btn btn-sm btn-outline-danger">Từ chối</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$item['id'].'?status=draft'}}" class="btn btn-sm btn-outline-secondary">Nháp</a>
-        @endif
-        <span class="mx-2 text-muted">|</span>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?in=1'}}" target="_blank" class="btn btn-sm btn-outline-dark"><i class="fas fa-print mr-1"></i> In / Lưu PDF</a>
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?word=1'}}" class="btn btn-sm btn-outline-dark"><i class="fas fa-file-word mr-1"></i> Tải Word</a>
-        <?php
-        /* PHP thuần: bộ biên dịch view không có @elseif (core/Template.php).
-           Đã chuyển rồi thì KHÔNG mời bấm nữa — bấm lại cũng không tạo thêm
-           (Quotations::convert() đã chốt), nhưng nút mời bấm mà không làm gì
-           mới là thứ gây hoang mang. */
-        $hdCua     = !empty($hoaDon) ? $hoaDon : null;
-        $daTuChoi  = isset($item['status']) && $item['status'] === 'rejected';
-        $urlThemHd = route('admin/sales-invoices/add');
-
-        /* PHIẾU XUẤT KHO THEO ĐƠN (khách 30/11/2026): chỉ mời bấm khi đơn đã
-           chốt, còn hàng chưa xuất, hoá đơn của đơn chưa ghi sổ và người dùng
-           được thêm phiếu xuất. Quotations::xuatKho() kiểm lại đủ cả bốn. */
-        $conHang   = 0.0;
-        foreach ((array) (isset($conLai) ? $conLai : []) as $cl) $conHang += (float) $cl['con'];
-        $hdGhiSo   = !empty($hdCua) && (int) $hdCua['status'] === 1;
-        $moiXuat   = isset($item['status']) && $item['status'] === 'accepted' && $conHang > 0 && !$hdGhiSo
-                     && route('admin/goods-issues/add') !== false;
-        ?>
-        <?php if ($moiXuat): ?>
-        <a href="<?php echo e(_WEB_URL . '/admin/' . $routeBase . '/xuat-kho/' . (int) $item['id']); ?>" onclick="return confirm('Lập phiếu xuất kho (nháp) với số lượng còn lại của đơn này?')" class="btn btn-sm btn-outline-primary ml-1"><i class="fas fa-dolly mr-1"></i> Phiếu xuất kho</a>
-        <?php endif; ?>
-        <?php if (!empty($hdCua)): ?>
-            <?php $urlHdCua = route('admin/sales-invoices/edit/' . (int) $hdCua['id']); ?>
-            <span class="float-right">
-                <span class="small text-muted mr-2">Đã thành hoá đơn</span>
-                <?php if ($urlHdCua !== false): ?>
-                <a href="<?php echo e($urlHdCua); ?>" class="btn btn-sm btn-success"><i class="fas fa-file-invoice mr-1"></i> <?php echo e($hdCua['invoice_no']); ?></a>
-                <?php else: ?>
-                <code><?php echo e($hdCua['invoice_no']); ?></code>
-                <?php endif; ?>
-            </span>
-        <?php elseif ($daTuChoi): ?>
-            <span class="float-right small text-muted"><i class="fas fa-ban mr-1"></i> Khách đã từ chối — không xuất hoá đơn</span>
-        <?php elseif ($urlThemHd !== false): ?>
-            <a href="<?php echo e(_WEB_URL . '/admin/' . $routeBase . '/convert/' . (int) $item['id']); ?>" onclick="return confirm('Tạo hoá đơn bán (nháp) từ đơn bán này?')" class="btn btn-sm btn-primary float-right"><i class="fas fa-file-export mr-1"></i> Chuyển thành hoá đơn</a>
-        <?php endif; ?>
-    </div>
-</div>
-
-<?php
-/* XUẤT KHO THEO ĐƠN — từng mặt hàng đặt / đã xuất / còn lại + các phiếu xuất
-   đã lập. Hiện khi đơn đã chốt hoặc đã có phiếu (đơn đổi trạng thái sau khi
-   xuất vẫn phải thấy phiếu của nó). */
-$coPhieuXuat = !empty($phieuXuat);
-$hienXuatKho = ($coPhieuXuat || (isset($item['status']) && $item['status'] === 'accepted')) && !empty($conLai);
-?>
-<?php if ($hienXuatKho): ?>
-<div class="card card-outline card-info">
-    <div class="card-header">
-        <h3 class="card-title"><i class="fas fa-dolly mr-2"></i>Xuất kho theo đơn</h3>
-        <div class="card-tools small text-muted pt-1">
-            <?php echo $conHang > 0 ? 'Còn hàng chưa xuất' : 'Đã xuất đủ'; ?>
-            <?php if (!empty($hdGhiSo)): ?>
-            · hoá đơn đã ghi sổ (đã tính phần chưa xuất)
+        <div class="card-tools">
+            <?php if (!empty($hdCua)): ?>
+            <span class="small text-muted mr-2">Hoá đơn <code><?php echo e($hdCua['invoice_no']); ?></code></span>
             <?php endif; ?>
+            <span class="badge badge-{{$badge[$item['status']] ?? 'secondary'}} p-2">{{$statuses[$item['status']] ?? $item['status']}}</span>
         </div>
     </div>
-    <div class="card-body p-0">
-        <div class="table-responsive">
-            <table class="table table-sm mb-0">
-                <thead><tr><th>Hàng hoá</th><th class="text-right">Đặt</th><th class="text-right">Đã xuất</th><th class="text-right">Phiếu nháp</th><th class="text-right">Còn lại</th></tr></thead>
-                <tbody>
-                <?php foreach ($conLai as $cl): ?>
-                <tr>
-                    <td><code><?php echo e($cl['ma']); ?></code> <?php echo e($cl['ten']); ?></td>
-                    <td class="text-right"><?php echo e(GoodsIssuesModel::slGon($cl['dat'])); ?> <?php echo e($cl['dvt']); ?></td>
-                    <td class="text-right"><?php echo e(GoodsIssuesModel::slGon($cl['ghi_so'])); ?></td>
-                    <td class="text-right text-muted"><?php echo $cl['nhap'] > 0 ? e(GoodsIssuesModel::slGon($cl['nhap'])) : '—'; ?></td>
-                    <td class="text-right font-weight-bold<?php echo $cl['con'] > 0 ? ' text-primary' : ' text-success'; ?>"><?php echo e(GoodsIssuesModel::slGon($cl['con'])); ?></td>
-                </tr>
-                <?php endforeach; ?>
-                </tbody>
-            </table>
+    <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:8px">
+        <span class="small text-muted">Trạng thái:</span>
+        {!! o_chon_trang_thai($statuses, $item['status'], _WEB_URL . '/admin/' . $routeBase . '/set-status/' . $idDon . '?status={ma}', $khoaTT, $quyenSua) !!}
+        {!! menu_thao_tac('In / Xuất file', $mucIn, ['icon' => 'fa-print']) !!}
+        <div class="ml-auto">
+            {!! menu_thao_tac('Thao tác', $mucThaoTac, ['kieu' => 'primary', 'phai' => true, 'icon' => 'fa-bolt']) !!}
         </div>
-        <?php if ($coPhieuXuat): ?>
-        <div class="px-3 py-2 border-top small">
-            Phiếu xuất của đơn:
-            <?php foreach ($phieuXuat as $px): ?>
-            <?php $urlPx = route('admin/goods-issues/edit/' . (int) $px['id']); ?>
-            <span class="mr-2">
-                <?php if ($urlPx !== false): ?>
-                <a href="<?php echo e($urlPx); ?>"><code><?php echo e($px['issue_no']); ?></code></a>
-                <?php else: ?>
-                <code><?php echo e($px['issue_no']); ?></code>
-                <?php endif; ?>
-                <span class="badge badge-<?php echo (int) $px['status'] === 1 ? 'primary' : 'secondary'; ?>"><?php echo (int) $px['status'] === 1 ? 'Đã ghi sổ' : 'Nháp'; ?></span>
-            </span>
-            <?php endforeach; ?>
-        </div>
-        <?php endif; ?>
     </div>
 </div>
-<?php endif; ?>
 
 <form action="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" method="post">
     <?php echo csrf_field(); ?>
@@ -408,12 +414,192 @@ $hienXuatKho = ($coPhieuXuat || (isset($item['status']) && $item['status'] === '
 
     <div class="card"><div class="card-body">
         <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu</button>
-        @if (route('admin/'.$routeBase.'/delete/'.$item['id']))
-        <a href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" onclick="return confirm('Xoá đơn bán này?')" class="btn btn-outline-danger"><i class="fas fa-trash mr-1"></i> Xoá</a>
-        @endif
+        <?php /* Nút Xoá đã chuyển vào menu "Thao tác" ở thanh trên (mẫu EMB 10/12/2026). */ ?>
         <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default">Về danh sách</a>
     </div></div>
 </form>
+<?php
+/* ======================================================================
+   CHỨNG TỪ LIÊN QUAN — mẫu EMB anh gửi 10/12/2026: hai thẻ cạnh nhau
+   "Xuất kho theo đơn" + "Thu tiền theo đơn" (điện thoại xếp chồng), dòng
+   "Đã giao đủ hàng và thu đủ tiền" khi xong cả hai.
+   Hiện khi đơn đã chốt hoặc đã có chứng từ (đơn đổi trạng thái sau khi xuất
+   / thu vẫn phải thấy chứng từ của nó).
+   ====================================================================== */
+$hienLienQuan = $daChot || !empty($dsPx) || !empty($dsPt);
+$pctXuat = $tongDat > 0 ? (int) min(100, round($tongXuat / $tongDat * 100)) : 100;
+$pctThu  = $tongTT > 0 ? (int) min(100, floor($daThuTien / $tongTT * 100)) : 0;
+$pctThuVe = ($conThu <= 0 && $tongTT > 0) ? 100 : $pctThu;   // thu đủ thì thanh đầy dù làm tròn xuống
+$tongDaXuatPhieu = 0.0;
+foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float) $px['sl'];
+?>
+<?php if ($hienLienQuan): ?>
+<div class="d-flex align-items-center mt-4 mb-3 text-muted font-weight-bold">
+    <span class="mr-3"><i class="fas fa-link mr-1"></i>Chứng từ liên quan</span>
+    <span class="flex-fill border-top"></span>
+</div>
+<div class="row">
+    <div class="col-lg-6 d-flex">
+        <div class="card card-outline card-info w-100 d-flex flex-column">
+            <div class="card-body pb-2">
+                <div class="d-flex align-items-center">
+                    <span class="font-weight-bold" style="font-size:1.05rem"><i class="fas fa-dolly mr-2"></i>Xuất kho theo đơn</span>
+                    <?php if (!$coHangKho): ?>
+                    <span class="ml-auto small text-muted">Không qua kho</span>
+                    <?php else: ?>
+                    <span class="ml-auto small font-weight-bold <?php echo $tongXuat >= $tongDat ? 'text-success' : 'text-primary'; ?>">
+                        <?php echo $tongXuat >= $tongDat ? 'Đã xuất đủ' : 'Đã xuất'; ?>
+                        <?php echo e(GoodsIssuesModel::slGon($tongXuat) . '/' . GoodsIssuesModel::slGon($tongDat)); ?>
+                    </span>
+                    <?php endif; ?>
+                </div>
+                <div class="progress mt-2" style="height:5px">
+                    <div class="progress-bar bg-primary" style="width:<?php echo (int) $pctXuat; ?>%"></div>
+                </div>
+            </div>
+            <?php if ($coHangKho): ?>
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead class="thead-light"><tr>
+                        <th>Hàng hoá</th><th class="text-right">Đặt</th><th class="text-right">Đã xuất</th>
+                        <?php if ($coNhap): ?>
+                        <th class="text-right">Phiếu nháp</th>
+                        <?php endif; ?>
+                        <th class="text-right">Còn</th>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($dsConLai as $cl): ?>
+                    <tr>
+                        <td><code><?php echo e($cl['ma']); ?></code> <?php echo e($cl['ten']); ?></td>
+                        <td class="text-right"><?php echo e(GoodsIssuesModel::slGon($cl['dat'])); ?> <?php echo e($cl['dvt']); ?></td>
+                        <td class="text-right"><?php echo e(GoodsIssuesModel::slGon($cl['ghi_so'])); ?></td>
+                        <?php if ($coNhap): ?>
+                        <td class="text-right text-muted"><?php echo $cl['nhap'] > 0 ? e(GoodsIssuesModel::slGon($cl['nhap'])) : '—'; ?></td>
+                        <?php endif; ?>
+                        <td class="text-right font-weight-bold<?php echo $cl['con'] > 0 ? ' text-primary' : ' text-success'; ?>"><?php echo e(GoodsIssuesModel::slGon($cl['con'])); ?></td>
+                    </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php else: ?>
+            <div class="px-3 pb-2 small text-muted">Đơn chỉ có dịch vụ — không đi qua kho.</div>
+            <?php endif; ?>
+            <?php if ($hdGhiSo): ?>
+            <div class="px-3 pt-2 small text-muted"><i class="fas fa-info-circle mr-1"></i>Hoá đơn đã ghi sổ — đã trừ kho phần chưa xuất qua phiếu.</div>
+            <?php endif; ?>
+            <div class="px-3 pt-3">
+                <div class="d-flex align-items-center"><b>Lịch sử xuất kho</b><span class="ml-auto small text-muted"><?php echo count($dsPx); ?> phiếu</span></div>
+                <?php if (empty($dsPx)): ?>
+                <div class="small text-muted py-2">Chưa có phiếu xuất nào theo đơn này.</div>
+                <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0 mt-1 small text-nowrap">
+                        <thead class="thead-light"><tr><th>Mã phiếu</th><th>Ngày xuất</th><th class="text-right">SL</th><th>Trạng thái</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($dsPx as $px): ?>
+                        <?php $urlPx = route('admin/goods-issues/edit/' . (int) $px['id']); ?>
+                        <tr>
+                            <td>
+                                <?php if ($urlPx !== false): ?>
+                                <a href="<?php echo e($urlPx); ?>"><?php echo e($px['issue_no']); ?></a>
+                                <?php else: ?>
+                                <?php echo e($px['issue_no']); ?>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo e(date('d/m/Y', strtotime($px['issue_date']))); ?></td>
+                            <td class="text-right"><?php echo e(GoodsIssuesModel::slGon($px['sl'])); ?></td>
+                            <td><span class="badge badge-<?php echo (int) $px['status'] === 1 ? 'success' : 'secondary'; ?>"><?php echo (int) $px['status'] === 1 ? 'Đã ghi sổ' : 'Nháp'; ?></span></td>
+                        </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                        <tfoot><tr><th colspan="2">Tổng đã xuất</th><th class="text-right text-success"><?php echo e(GoodsIssuesModel::slGon($tongDaXuatPhieu)); ?></th><th></th></tr></tfoot>
+                    </table>
+                </div>
+                <?php endif; ?>
+            </div>
+            <div class="px-3 pb-3 pt-3 mt-auto">
+                <?php if ($quyenXuat && $khoaXuat === ''): ?>
+                <a href="<?php echo e($urlXuat); ?>" onclick="return confirm('Lập phiếu xuất kho (nháp) với số lượng còn lại của đơn này?')" class="btn btn-outline-primary btn-block"><i class="fas fa-dolly mr-1"></i> Xuất kho nhanh</a>
+                <?php else: ?>
+                <button type="button" class="btn btn-light btn-block text-muted" disabled><i class="fas fa-lock mr-1"></i> Xuất kho nhanh<?php echo $khoaXuat !== '' ? ' — ' . e($khoaXuat) : ''; ?></button>
+                <?php endif; ?>
+                <div class="small text-muted mt-1">Phân hệ kho hàng</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-6 d-flex">
+        <div class="card card-outline card-success w-100 d-flex flex-column">
+            <div class="card-body pb-2">
+                <div class="d-flex align-items-center">
+                    <span class="font-weight-bold" style="font-size:1.05rem"><i class="fas fa-hand-holding-usd mr-2"></i>Thu tiền theo đơn</span>
+                    <?php if ($tongTT <= 0): ?>
+                    <span class="ml-auto small text-muted">Đơn chưa có tiền</span>
+                    <?php else: ?>
+                    <span class="ml-auto small font-weight-bold <?php echo $conThu <= 0 ? 'text-success' : 'text-primary'; ?>">
+                        <?php echo $conThu <= 0 ? 'Đã thu đủ 100%' : 'Đã thu ' . (int) $pctThu . '%'; ?>
+                    </span>
+                    <?php endif; ?>
+                </div>
+                <div class="progress mt-2" style="height:5px">
+                    <div class="progress-bar bg-success" style="width:<?php echo (int) $pctThuVe; ?>%"></div>
+                </div>
+            </div>
+            <div class="row no-gutters px-3 pb-1 text-center text-sm-left">
+                <div class="col-4"><div class="small text-muted">Tổng thanh toán</div><div class="font-weight-bold" style="font-size:1.1rem"><?php echo number_format($tongTT, 0, ',', '.'); ?></div></div>
+                <div class="col-4"><div class="small text-muted">Đã thu</div><div class="font-weight-bold text-success" style="font-size:1.1rem"><?php echo number_format($daThuTien, 0, ',', '.'); ?></div></div>
+                <div class="col-4"><div class="small text-muted">Còn phải thu</div><div class="font-weight-bold <?php echo $conThu > 0 ? 'text-danger' : 'text-success'; ?>" style="font-size:1.1rem"><?php echo number_format($conThu, 0, ',', '.'); ?></div></div>
+            </div>
+            <div class="px-3 pt-3">
+                <div class="d-flex align-items-center"><b>Lịch sử thu tiền</b><span class="ml-auto small text-muted"><?php echo (int) $soPtHieuLuc; ?> phiếu</span></div>
+                <?php if (empty($dsPt)): ?>
+                <div class="small text-muted py-2">Chưa có phiếu thu nào theo đơn này.</div>
+                <?php else: ?>
+                <div class="table-responsive">
+                    <table class="table table-sm mb-0 mt-1 small text-nowrap">
+                        <thead class="thead-light"><tr><th>Mã phiếu</th><th>Ngày thu</th><th>Hình thức</th><th class="text-right">Số tiền</th></tr></thead>
+                        <tbody>
+                        <?php foreach ($dsPt as $pt): ?>
+                        <?php $urlPt = route('admin/phieu-thu/edit/' . (int) $pt['id']); $huyPt = (int) $pt['status'] !== 1; ?>
+                        <tr class="<?php echo $huyPt ? 'text-muted' : ''; ?>">
+                            <td>
+                                <?php if ($urlPt !== false): ?>
+                                <a href="<?php echo e($urlPt); ?>"><?php echo e($pt['voucher_no']); ?></a>
+                                <?php else: ?>
+                                <?php echo e($pt['voucher_no']); ?>
+                                <?php endif; ?>
+                                <?php if ($huyPt): ?>
+                                <span class="badge badge-secondary">Đã huỷ</span>
+                                <?php endif; ?>
+                            </td>
+                            <td><?php echo e(date('d/m/Y', strtotime($pt['voucher_date']))); ?></td>
+                            <td><?php echo e(AccVouchersModel::hinhThuc($pt)); ?></td>
+                            <td class="text-right"><?php echo $huyPt ? '<del>' . number_format((float) $pt['amount'], 0, ',', '.') . '</del>' : number_format((float) $pt['amount'], 0, ',', '.'); ?></td>
+                        </tr>
+                        <?php endforeach; ?>
+                        </tbody>
+                        <tfoot><tr><th colspan="3">Tổng đã thu</th><th class="text-right text-success"><?php echo number_format($daThuTien, 0, ',', '.'); ?></th></tr></tfoot>
+                    </table>
+                </div>
+                <?php endif; ?>
+            </div>
+            <div class="px-3 pb-3 pt-3 mt-auto">
+                <?php if ($quyenThu && $khoaThu === ''): ?>
+                <a href="<?php echo e($urlThu); ?>" class="btn btn-outline-success btn-block"><i class="fas fa-hand-holding-usd mr-1"></i> Thu tiền nhanh</a>
+                <?php else: ?>
+                <button type="button" class="btn btn-light btn-block text-muted" disabled><i class="fas fa-lock mr-1"></i> Thu tiền nhanh<?php echo $khoaThu !== '' ? ' — ' . e($khoaThu) : ''; ?></button>
+                <?php endif; ?>
+                <div class="small text-muted mt-1">Phân hệ kế toán</div>
+            </div>
+        </div>
+    </div>
+</div>
+<?php if ($daChot && $xuatDu && $tongTT > 0 && $conThu <= 0): ?>
+<div class="alert alert-success text-center py-2"><i class="fas fa-check-circle mr-1"></i> Đã giao đủ hàng và thu đủ tiền</div>
+<?php endif; ?>
+<?php endif; ?>
+
 
 <script>
 (function () {

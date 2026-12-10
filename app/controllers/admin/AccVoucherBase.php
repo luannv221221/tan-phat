@@ -123,6 +123,24 @@ abstract class AccVoucherBase extends Controller {
     // ================= Thêm =================
 
     public function add(){
+        /* THU TIỀN THEO ĐƠN BÁN (anh gửi mẫu EMB 10/12/2026): nút "Thu tiền
+           nhanh" ở màn đơn bán mở form này với ?don_ban=<id>. Form ĐIỀN SẴN
+           khách + số còn phải thu, người dùng chỉ chọn hình thức (loại phiếu:
+           tiền mặt / ngân hàng) rồi Lưu. Không tự lập phiếu ngầm: phiếu thu
+           không có trạng thái nháp, mà loại phiếu quyết định tài khoản nợ —
+           đoán thay người dùng là ghi sai sổ quỹ. */
+        $f   = $this->__request->getFields();
+        $don = null;
+        if ($this->loai === AccVouchersModel::THU && !empty($f['don_ban'])){
+            $don = $this->donBanDeThu((int) $f['don_ban'], null);
+            if (is_string($don)){ $this->veDonBan((int) $f['don_ban'], $don); return; }
+            if ($don['con'] <= 0){
+                $this->veDonBan((int) $f['don_ban'], 'Đơn bán ' . $don['don']['quote_no'] . ' đã thu đủ tiền ('
+                    . number_format($don['tong'], 0, ',', '.') . ' ₫) — không lập thêm phiếu thu.');
+                return;
+            }
+        }
+
         $this->__data['sub_content'] = $this->viewDir . '/add';
         $this->__data['page_title']  = 'Lập ' . $this->labelOne;
 
@@ -132,17 +150,51 @@ abstract class AccVoucherBase extends Controller {
         $c['page_name'] = 'Lập ' . $this->labelOne;
         $c['item']      = null;
         $c['soGoiY']    = $this->__model->nextNo($this->loai);
+        $c['donBan']    = $don;
+        /* Điền sẵn chỉ khi KHÔNG có dữ liệu vừa gõ hỏng quay về — quay về vì lỗi
+           mà đè lại số còn phải thu là xoá mất chữ người dùng vừa gõ. */
+        if (!empty($don) && empty($c['old'])) $c['old'] = $this->dienSanTheoDon($don, $c['dsLoaiPhieu']);
 
         $this->render('layouts/admin/master_admin', $this->__data);
     }
 
     public function postAdd(){
         $data = $this->buildData(null);
-        $loi  = $this->kiemTra($data, null);
-        if (!empty($loi)){ $this->flash($loi, 'add'); return; }
+
+        /* Phiếu thu theo đơn: kiểm đơn TRƯỚC — đơn của công ty khác / chưa
+           chốt thì dừng ở đây, không lập phiếu nào (kể cả phiếu "không gắn"):
+           người bấm đang tưởng mình thu cho đơn đó. */
+        $don = null;
+        if (!empty($data['quotation_id'])){
+            $don = $this->donBanDeThu((int) $data['quotation_id'], null);
+            if (is_string($don)){ $this->veDonBan((int) $data['quotation_id'], $don); return; }
+            /* Phiếu mang KHÁCH CỦA ĐƠN: công nợ trừ theo partner_id, gắn đơn của
+               khách A mà ghi tiền cho khách B là công nợ hai người cùng sai. */
+            if (!empty($don['don']['customer_id'])){
+                $data['dt_loai']    = 'partner';
+                $data['partner_id'] = (int) $don['don']['customer_id'];
+                $data['user_id']    = null;
+                if (empty($data['dt_ten'])) $data['dt_ten'] = (string) $don['don']['customer_name'];
+            }
+        }
+
+        $loi = $this->kiemTra($data, null);
+        if (!empty($don) && $data['amount'] > $don['con']){
+            $loi['amount'] = $this->loiVuotDon($don);
+        }
+        if (!empty($loi)){
+            $this->flash($loi, !empty($don) ? 'add?don_ban=' . (int) $don['don']['id'] : 'add'); return;
+        }
 
         $id = $this->__model->add($data);
-        Session::flash('msg', 'Đã lập ' . $this->labelOne . ' ' . $data['voucher_no'] . '.');
+        Session::flash('msg', 'Đã lập ' . $this->labelOne . ' ' . $data['voucher_no']
+            . (!empty($don) ? ' cho đơn bán ' . $don['don']['quote_no'] : '') . '.');
+
+        /* Thu theo đơn thì quay về ĐƠN — người dùng bấm từ đó và muốn thấy thẻ
+           "Thu tiền theo đơn" cập nhật. Không được xem đơn thì về phiếu. */
+        if (!empty($don) && route('admin/quotations/edit/' . (int) $don['don']['id']) !== false){
+            $this->__response->redirect('admin/quotations/edit/' . (int) $don['don']['id']); return;
+        }
         $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . (int) $id);
     }
 
@@ -161,6 +213,8 @@ abstract class AccVoucherBase extends Controller {
         $c['page_name'] = 'Sửa ' . $this->labelOne . ' ' . $item['voucher_no'];
         $c['item']      = $item;
         $c['soGoiY']    = $item['voucher_no'];
+        $c['donBan']    = !empty($item['quotation_id'])
+                        ? $this->model('QuotationsModel')->getDetail((int) $item['quotation_id']) : null;
 
         $this->render('layouts/admin/master_admin', $this->__data);
     }
@@ -178,6 +232,14 @@ abstract class AccVoucherBase extends Controller {
 
         $data = $this->buildData((int) $id);
         $loi  = $this->kiemTra($data, (int) $id);
+
+        /* Phiếu đã gắn đơn bán: sửa số tiền cũng không được vượt phần còn phải
+           thu (không tính số cũ của chính phiếu này). Đơn vẫn giữ nguyên —
+           buildData() không đọc quotation_id khi sửa. */
+        if (!empty($item['quotation_id'])){
+            $don = $this->donBanDeThu((int) $item['quotation_id'], (int) $id, false);
+            if (!is_string($don) && $data['amount'] > $don['con']) $loi['amount'] = $this->loiVuotDon($don);
+        }
         if (!empty($loi)){ $this->flash($loi, 'edit/' . (int) $id); return; }
 
         $this->__model->edit($data, $id);
@@ -201,6 +263,18 @@ abstract class AccVoucherBase extends Controller {
         }
 
         $moi = (int) $item['status'] === 1 ? 0 : 1;
+
+        /* BỎ HUỶ một phiếu đã gắn đơn: trong lúc nó bị huỷ, đơn có thể đã được
+           thu bù bằng phiếu khác — bỏ huỷ lúc đó là đơn thu hai lần. */
+        if ($moi === 1 && !empty($item['quotation_id'])){
+            $don = $this->donBanDeThu((int) $item['quotation_id'], (int) $id, false);
+            if (!is_string($don) && (float) $item['amount'] > $don['con']){
+                Session::flash('msgError', 'Không bỏ huỷ được ' . $item['voucher_no'] . ': '
+                    . $this->loiVuotDon($don) . ' Huỷ bớt phiếu thu khác của đơn trước nếu cần.');
+                $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . (int) $id); return;
+            }
+        }
+
         $this->__model->doiTrangThai($id, $moi);
         Session::flash('msg', $moi === 1
             ? 'Đã bỏ huỷ ' . $item['voucher_no'] . ' — phiếu tính lại vào báo cáo.'
@@ -298,8 +372,70 @@ abstract class AccVoucherBase extends Controller {
         if ($id === null){
             $data['status']     = 1;
             $data['created_by'] = nguoi_dang_nhap_id();
+            /* Gắn đơn bán CHỈ lúc lập, CHỈ phiếu thu. Lúc sửa không đọc ô này:
+               đổi đơn của một phiếu đã in là đường vòng để dời tiền giữa hai
+               đơn mà không để lại dấu vết. postAdd() kiểm đơn thuộc công ty. */
+            $data['quotation_id'] = ($this->loai === AccVouchersModel::THU && !empty($f['quotation_id']))
+                                  ? (int) $f['quotation_id'] : null;
         }
         return $data;
+    }
+
+    // ================= Thu tiền theo đơn bán =================
+
+    /**
+     * Đơn bán $qid để thu tiền: ['don', 'tong', 'da_thu', 'con'] — hoặc CHUỖI
+     * lỗi. Chỉ tìm trong công ty đang làm việc (QuotationsModel lọc theo gara).
+     *
+     * $doiChot: lập phiếu mới thì đơn phải đã CHỐT ("Chấp nhận") — cùng điều
+     * kiện với "Xuất kho nhanh". Sửa / bỏ huỷ phiếu cũ thì không đòi nữa.
+     */
+    protected function donBanDeThu($qid, $truId, $doiChot = true){
+        $don = $this->model('QuotationsModel')->getDetail((int) $qid);
+        if (empty($don)) return 'Không tìm thấy đơn bán để thu tiền.';
+        if ($doiChot && (!isset($don['status']) || $don['status'] !== 'accepted')){
+            return 'Đơn bán ' . $don['quote_no'] . ' chưa chốt — bấm "Chấp nhận" trước rồi mới thu tiền theo đơn.';
+        }
+        $tong  = (float) $don['total_amount'];
+        $daThu = $this->__model->daThuTheoDon((int) $qid, $truId);
+        return ['don' => $don, 'tong' => $tong, 'da_thu' => $daThu, 'con' => max(0.0, $tong - $daThu)];
+    }
+
+    protected function loiVuotDon(array $don){
+        return 'Số tiền vượt số còn phải thu của đơn bán ' . $don['don']['quote_no'] . ' (còn phải thu '
+             . number_format($don['con'], 0, ',', '.') . ' ₫).';
+    }
+
+    /** Báo lỗi rồi về màn đơn bán (nếu đơn thuộc công ty này), không thì về danh sách phiếu */
+    protected function veDonBan($qid, $loi){
+        Session::flash('msgError', $loi);
+        $don = $this->model('QuotationsModel')->getDetail((int) $qid);
+        $this->__response->redirect(!empty($don) ? 'admin/quotations/edit/' . (int) $qid : 'admin/' . $this->routeBase);
+    }
+
+    /**
+     * Giá trị điền sẵn cho form khi thu theo đơn: khách của đơn, số còn phải
+     * thu, lý do, và loại phiếu "thu tiền khách hàng BẰNG TIỀN MẶT" (Nợ 111 /
+     * Có 131) nếu công ty có — đổi sang loại ngân hàng là một cú chọn.
+     */
+    protected function dienSanTheoDon(array $don, $dsLoaiPhieu){
+        $d = $don['don'];
+        $vt = '';
+        foreach ((array) $dsLoaiPhieu as $t){
+            $no = isset($t['no_code']) ? (string) $t['no_code'] : '';
+            $co = isset($t['co_code']) ? (string) $t['co_code'] : '';
+            if (strpos($co, '131') === 0 && strpos($no, '111') === 0){ $vt = (int) $t['id']; break; }
+            if ($vt === '' && strpos($co, '131') === 0) $vt = (int) $t['id'];
+        }
+        return [
+            'voucher_date' => date('Y-m-d'),
+            'vtype_id'     => $vt,
+            'dt_loai'      => !empty($d['customer_id']) ? 'partner' : 'khac',
+            'partner_id'   => !empty($d['customer_id']) ? (int) $d['customer_id'] : '',
+            'dt_ten'       => !empty($d['customer_id']) ? '' : (string) $d['customer_name'],
+            'ly_do'        => 'Thu tiền đơn bán ' . $d['quote_no'],
+            'amount'       => (string) (int) round($don['con']),
+        ];
     }
 
     /** Nhân viên $id, CHỈ trong gara làm việc */

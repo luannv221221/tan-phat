@@ -2224,3 +2224,99 @@ function loi_tat_cua_toi($tho, $modules = null){
     return $ra;
 }
 
+
+/* ===========================================================================
+   THANH CHỨNG TỪ: Ô CHỌN TRẠNG THÁI + MENU THẢ XUỐNG
+   Anh gửi mẫu EMB-don-ban.html 10/12/2026: "các nút button em sửa thành dạng
+   select cho tất cả các chức năng như cái anh làm nhé, nhìn đẹp hơn".
+
+   Trước đây mỗi màn chứng từ bày một hàng nút ngang (trạng thái, in, word,
+   xuất kho, chuyển hoá đơn, xoá...) — trên điện thoại hàng nút rớt ba bốn
+   dòng. Mẫu của anh gom lại thành: một Ô CHỌN trạng thái, một menu "In / Xuất
+   file ▾", một menu "Thao tác ▾" (mục chưa làm được thì khoá kèm lý do).
+
+   Dùng Bootstrap dropdown sẵn có của AdminLTE (data-toggle="dropdown") — không
+   thêm thư viện, không thêm CSS riêng.
+   =========================================================================== */
+
+/**
+ * Menu thả xuống cho thanh chứng từ.
+ *
+ * @param string $nhan  chữ trên nút ("Thao tác", "In / Xuất file")
+ * @param array  $muc   mỗi mục một mảng (mục null / [] bị bỏ qua — chỗ gọi
+ *                      viết `$dk ? [...] : null` cho gọn):
+ *   'nhan'    chữ của mục
+ *   'url'     đường dẫn; trống = mục chỉ để đọc (khoá)
+ *   'icon'    lớp Font Awesome, vd 'fa-print'
+ *   'khoa'    LÝ DO khoá — có thì mục xám "🔒 nhãn — lý do", không bấm được.
+ *             Mẫu của anh cố ý KHÔNG ẩn mục khoá: thấy "Thu tiền nhanh — Đã đủ"
+ *             là biết luôn đơn đã thu đủ, khỏi đi tìm.
+ *   'hoi'     câu hỏi confirm() trước khi đi
+ *   'moi_tab' true = mở tab mới (in / lưu PDF)
+ *   'nguy'    true = chữ đỏ (xoá, huỷ)
+ *   'chia'    true = vạch ngăn giữa hai nhóm
+ * @param array  $tuy   'kieu' => lớp màu nút ('primary', 'outline-secondary'...),
+ *                      'icon' => icon trên nút, 'phai' => true (menu canh phải)
+ * @return string HTML đã escape
+ */
+function menu_thao_tac($nhan, array $muc, array $tuy = []){
+    $kieu = isset($tuy['kieu']) ? preg_replace('/[^a-z\-]/', '', (string) $tuy['kieu']) : 'outline-secondary';
+    $html = '<div class="dropdown d-inline-block menu-ct">'
+          . '<button type="button" class="btn btn-sm btn-' . $kieu . ' dropdown-toggle" data-toggle="dropdown"'
+          . ' aria-haspopup="true" aria-expanded="false">'
+          . (!empty($tuy['icon']) ? '<i class="fas ' . e($tuy['icon']) . ' mr-1"></i>' : '')
+          . e($nhan) . '</button>'
+          . '<div class="dropdown-menu' . (!empty($tuy['phai']) ? ' dropdown-menu-right' : '') . '">';
+
+    $coMuc = false;
+    foreach ($muc as $m){
+        if (empty($m)) continue;
+        if (!empty($m['chia'])){
+            if ($coMuc) $html .= '<div class="dropdown-divider"></div>';   // không mở đầu bằng vạch ngăn
+            continue;
+        }
+        $coMuc = true;
+        $icon = !empty($m['icon']) ? '<i class="fas ' . e($m['icon']) . ' fa-fw mr-2"></i>' : '';
+        $chu  = e(isset($m['nhan']) ? $m['nhan'] : '');
+
+        if (!empty($m['khoa']) || empty($m['url'])){
+            $html .= '<span class="dropdown-item disabled" aria-disabled="true">'
+                   . (!empty($m['khoa']) ? '<i class="fas fa-lock fa-fw mr-2"></i>' . $chu . ' — ' . e($m['khoa']) : $icon . $chu)
+                   . '</span>';
+            continue;
+        }
+        $html .= '<a class="dropdown-item' . (!empty($m['nguy']) ? ' text-danger' : '') . '" href="' . e($m['url']) . '"'
+               . (!empty($m['moi_tab']) ? ' target="_blank" rel="noopener"' : '')
+               . (!empty($m['hoi']) ? ' onclick="' . e('return confirm(' . json_encode((string) $m['hoi'], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ')') . '"' : '')
+               . '>' . $icon . $chu . '</a>';
+    }
+    return $html . '</div></div>';
+}
+
+/**
+ * Ô CHỌN trạng thái của chứng từ — chọn là chuyển trạng thái ngay (đi tới
+ * đường dẫn của lựa chọn đó, giống bấm nút cũ).
+ *
+ * @param array  $ds    [mã => nhãn]
+ * @param string $dang  mã đang ở
+ * @param string $mau   đường dẫn có chỗ {ma}, vd ".../set-status/7?status={ma}"
+ * @param array  $khoa  [mã => lý do] — lựa chọn bị khoá (disabled, kèm lý do ở title)
+ * @param bool   $duoc  false = không có quyền đổi: cả ô bị khoá
+ * @return string HTML đã escape
+ */
+function o_chon_trang_thai(array $ds, $dang, $mau, array $khoa = [], $duoc = true){
+    $html = '<select class="custom-select custom-select-sm w-auto js-chon-trang-thai" aria-label="Trạng thái"'
+          . ($duoc ? ' onchange="if(this.value){location.href=this.value}"' : ' disabled') . '>';
+    foreach ($ds as $ma => $nhan){
+        $ma = (string) $ma;
+        if ($ma === (string) $dang){
+            $html .= '<option value="" selected>' . e($nhan) . '</option>';
+            continue;
+        }
+        $url = str_replace('{ma}', rawurlencode($ma), (string) $mau);
+        $html .= isset($khoa[$ma])
+            ? '<option value="' . e($url) . '" disabled title="' . e($khoa[$ma]) . '">' . e($nhan) . '</option>'
+            : '<option value="' . e($url) . '">' . e($nhan) . '</option>';
+    }
+    return $html . '</select>';
+}

@@ -116,6 +116,7 @@ $tests = [
     'GiaiThichDuAnTaiVeTest.php'  => 'WEBSITE — man Du an / Tep tai ve co hop "Man nay de lam gi?" + link trang khach',
     'BaoCaoNhapXuatTonTest.php'   => 'KHO — bao cao nhap xuat ton: dau ky / nhap / xuat / cuoi ky theo the kho, rieng tung cong ty',
     'DungChungDuLieuTongTest.php' => 'HE THONG — cong tac "Cho dung chung du lieu tu tong" cua tung cong ty: tat la khong thay du lieu Tan Phat',
+    'ThuTienTheoDonBanTest.php'   => 'BAN HANG — don ban: o chon trang thai + menu Thao tac, thu tien theo don (khong thu qua don), chung tu lien quan',
 ];
 
 $php      = PHP_BINARY;

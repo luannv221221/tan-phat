@@ -28,6 +28,26 @@ $laThu = $loai === 'thu';
             <div class="alert alert-danger">{{$msg}}</div>
             @endif
 
+            <?php /* THU TIỀN THEO ĐƠN BÁN (mẫu EMB anh gửi 10/12/2026) — mở từ
+                     nút "Thu tiền nhanh" của màn đơn bán. Ô ẩn mang mã đơn;
+                     controller kiểm lại đơn thuộc công ty, đã chốt, chưa thu đủ. */ ?>
+            <?php if (!empty($donBan)): ?>
+            <?php $urlDon = route('admin/quotations/edit/' . (int) $donBan['don']['id']); ?>
+            <input type="hidden" name="quotation_id" value="<?php echo (int) $donBan['don']['id']; ?>">
+            <div class="alert alert-info d-flex flex-wrap align-items-center" style="gap:4px 18px">
+                <span><i class="fas fa-file-invoice-dollar mr-1"></i> Thu tiền theo đơn bán
+                    <?php if ($urlDon !== false): ?>
+                    <a href="<?php echo e($urlDon); ?>" class="font-weight-bold"><?php echo e($donBan['don']['quote_no']); ?></a>
+                    <?php else: ?>
+                    <b><?php echo e($donBan['don']['quote_no']); ?></b>
+                    <?php endif; ?>
+                </span>
+                <span>Tổng thanh toán <b><?php echo number_format($donBan['tong'], 0, ',', '.'); ?> ₫</b></span>
+                <span>Đã thu <b><?php echo number_format($donBan['da_thu'], 0, ',', '.'); ?> ₫</b></span>
+                <span>Còn phải thu <b class="text-danger"><?php echo number_format($donBan['con'], 0, ',', '.'); ?> ₫</b></span>
+            </div>
+            <?php endif; ?>
+
             <div class="form-row">
                 <div class="form-group col-md-3">
                     <label>Số phiếu <span class="text-danger">*</span></label>

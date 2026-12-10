@@ -90,12 +90,20 @@ class GoodsIssuesModel extends Model {
      *     phiếu khác ghi sổ.
      */
 
-    /** Phiếu xuất của một đơn bán, cũ trước mới sau (đã lọc theo công ty) */
+    /**
+     * Phiếu xuất của một đơn bán, cũ trước mới sau (đã lọc theo công ty).
+     * Kèm `sl` = tổng số lượng trên phiếu — cột "SL" của "Lịch sử xuất kho" ở
+     * màn đơn bán (mẫu EMB anh gửi 10/12/2026).
+     */
     public function theoDonBan($quotationId){
-        return $this->bangGara()
-            ->select('`id`, `issue_no`, `issue_date`, `issue_type`, `status`, `total_amount`')
-            ->where('quotation_id', '=', (int) $quotationId)
-            ->orderBy('id', 'ASC')->get();
+        list($dk, $b) = $this->dkGara('gi');
+        return $this->getRaw(
+            'SELECT `gi`.`id`, `gi`.`issue_no`, `gi`.`issue_date`, `gi`.`issue_type`, `gi`.`status`, `gi`.`total_amount`,
+                    COALESCE((SELECT SUM(`it`.`quantity`) FROM `goods_issue_items` `it` WHERE `it`.`issue_id` = `gi`.`id`), 0) AS `sl`
+               FROM `goods_issues` `gi`
+              WHERE `gi`.`quotation_id` = ? AND ' . $dk . '
+              ORDER BY `gi`.`id` ASC',
+            array_merge([(int) $quotationId], $b));
     }
 
     /**

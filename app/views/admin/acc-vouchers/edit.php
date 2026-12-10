@@ -30,6 +30,23 @@ $laThu = $loai === 'thu';
             @if (!empty($msg))
             <div class="alert alert-danger">{{$msg}}</div>
             @endif
+            @if (!empty($msgError))
+            <div class="alert alert-danger">{{$msgError}}</div>
+            @endif
+
+            <?php /* Phiếu thu lập theo đơn bán (000130): nói rõ đơn nào, có link về. */ ?>
+            <?php if (!empty($donBan)): ?>
+            <?php $urlDon = route('admin/quotations/edit/' . (int) $donBan['id']); ?>
+            <div class="alert alert-info py-2">
+                <i class="fas fa-file-invoice-dollar mr-1"></i> Phiếu thu theo đơn bán
+                <?php if ($urlDon !== false): ?>
+                <a href="<?php echo e($urlDon); ?>" class="font-weight-bold"><?php echo e($donBan['quote_no']); ?></a>
+                <?php else: ?>
+                <b><?php echo e($donBan['quote_no']); ?></b>
+                <?php endif; ?>
+                — số tiền không được vượt phần còn phải thu của đơn.
+            </div>
+            <?php endif; ?>
 
             <?php /* PHIẾU ĐÃ HUỶ: nói ngay ở đầu form, và bỏ nút Lưu ở chân.
                      Không nói thì người dùng sửa cả form rồi bấm Lưu mới nhận

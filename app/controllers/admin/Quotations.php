@@ -307,6 +307,11 @@ class Quotations extends Controller {
         $GI = $this->model('GoodsIssuesModel');
         $this->__data['content']['phieuXuat'] = $GI->theoDonBan($id);
         $this->__data['content']['conLai']    = $GI->conLaiTheoDon($id, (array) $this->__data['content']['items']);
+        /* THU TIỀN THEO ĐƠN (mẫu EMB anh gửi 10/12/2026, migration 000130):
+           các phiếu thu gắn với đơn + tổng đã thu (chỉ phiếu hiệu lực). */
+        $AV = $this->model('AccVouchersModel');
+        $this->__data['content']['phieuThu']  = $AV->theoDonBan($id);
+        $this->__data['content']['daThu']     = $AV->daThuTheoDon($id);
         $this->__data['content']['msg']       = Session::flash('msg');
         /* THIẾU DÒNG NÀY thì mọi lỗi của convert() / setStatus() bị nuốt im
            lặng: view có khối hiện $msgError, nhưng biến chưa bao giờ tới. */
@@ -352,6 +357,18 @@ class Quotations extends Controller {
         if (!isset(QuotationsModel::$statuses[$st])){
             Session::flash('msgError', 'Trạng thái không hợp lệ');
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
+        }
+        /* ĐƠN ĐÃ CÓ CHỨNG TỪ THÌ KHÔNG LÙI KHỎI "CHẤP NHẬN" (mẫu EMB: ô chọn
+           trạng thái khoá các lựa chọn khác). Hàng đã giao / tiền đã thu theo
+           đơn mà đơn lại thành "Nháp" hay "Từ chối" là sổ sách nói hai điều
+           ngược nhau. Muốn lùi thì huỷ / xoá chứng từ trước. */
+        if ($st !== 'accepted' && isset($item['status']) && $item['status'] === 'accepted'){
+            $ct = $this->chungTuCuaDon($id);
+            if (!empty($ct)){
+                Session::flash('msgError', 'Đơn bán ' . $item['quote_no'] . ' đã có ' . implode(', ', $ct)
+                    . ' — giữ trạng thái "Chấp nhận". Muốn đổi thì huỷ / xoá các chứng từ đó trước.');
+                $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
+            }
         }
         $this->__model->edit(['status' => $st], $id);
         Session::flash('msg', 'Đã chuyển trạng thái: ' . QuotationsModel::$statuses[$st]);
@@ -597,12 +614,35 @@ class Quotations extends Controller {
                 . ' phiếu xuất kho (' . implode(', ', array_column($px, 'issue_no')) . ') — xoá / huỷ các phiếu đó trước.');
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
+        /* Cùng lý do với phiếu thu theo đơn (000130): phiếu thu không xoá được,
+           xoá đơn là để phiếu thu trỏ vào một đơn không còn. Phiếu đã huỷ thì
+           không chặn — không thế đơn có phiếu huỷ sẽ không bao giờ xoá được. */
+        if ($this->model('AccVouchersModel')->daThuTheoDon($id) > 0){
+            Session::flash('msgError', 'Đơn bán ' . $item['quote_no'] . ' đã có phiếu thu tiền theo đơn — huỷ các phiếu thu đó trước.');
+            $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
+        }
         $this->__model->remove($id);
         Session::flash('msg', 'Xoá ' . $this->labelOne . ' thành công');
         $this->__response->redirect('admin/' . $this->routeBase);
     }
 
     // ===== Helper =====
+
+    /**
+     * Chứng từ đang bám vào đơn (để chặn lùi trạng thái): phiếu xuất (kể cả
+     * nháp) và phiếu thu HIỆU LỰC. Trả danh sách mô tả ngắn, rỗng = không có.
+     */
+    private function chungTuCuaDon($id){
+        $ct = [];
+        $px = $this->model('GoodsIssuesModel')->theoDonBan($id);
+        if (!empty($px)) $ct[] = count($px) . ' phiếu xuất kho';
+        $soPt = 0;
+        foreach ((array) $this->model('AccVouchersModel')->theoDonBan($id) as $p){
+            if ((int) $p['status'] === 1) $soPt++;
+        }
+        if ($soPt > 0) $ct[] = $soPt . ' phiếu thu';
+        return $ct;
+    }
 
     /**
      * KHÔNG còn ghi customer_name và note: hai ô đó đã bỏ khỏi form (04/08/2026).

@@ -133,6 +133,50 @@ class AccVouchersModel extends Model {
         return $this->updateById(['status' => (int) $moi, 'update_at' => date('Y-m-d H:i:s')], $id);
     }
 
+    // ===== Thu tiền theo đơn bán (anh gửi mẫu EMB 10/12/2026, migration 000130) =====
+
+    /**
+     * Các phiếu THU gắn với đơn bán $qid — cả phiếu đã huỷ (lịch sử phải thấy
+     * hết), sắp theo ngày. Chỉ trong công ty đang làm việc.
+     */
+    public function theoDonBan($qid){
+        list($dkGara, $bd) = $this->dkGara('v');
+        return $this->getRaw(
+            'SELECT `v`.*, `t`.`name` AS `vtype_name`, `t`.`code` AS `vtype_code`
+               FROM `acc_vouchers` `v`
+               LEFT JOIN `acc_voucher_types` `t` ON `t`.`id` = `v`.`vtype_id`
+              WHERE ' . $dkGara . ' AND `v`.`loai` = ? AND `v`.`quotation_id` = ?
+              ORDER BY `v`.`voucher_date` ASC, `v`.`id` ASC',
+            array_merge($bd, [self::THU, (int) $qid]));
+    }
+
+    /**
+     * Tổng đã thu của đơn bán $qid — CHỈ phiếu hiệu lực. $truId: bỏ một phiếu
+     * ra khỏi tổng (đang sửa chính phiếu đó thì số cũ của nó không tính).
+     * @return float
+     */
+    public function daThuTheoDon($qid, $truId = null){
+        list($dkGara, $bd) = $this->dkGara('acc_vouchers');
+        $sql = 'SELECT COALESCE(SUM(`amount`), 0) AS `s` FROM `acc_vouchers`
+                 WHERE ' . $dkGara . ' AND `loai` = ? AND `status` = 1 AND `quotation_id` = ?';
+        $bd[] = self::THU; $bd[] = (int) $qid;
+        if ($truId !== null){ $sql .= ' AND `id` <> ?'; $bd[] = (int) $truId; }
+        $r = $this->firstRaw($sql, $bd);
+        return (float) (isset($r['s']) ? $r['s'] : 0);
+    }
+
+    /**
+     * "Hình thức" thu của một phiếu, đọc từ TÀI KHOẢN NỢ đã chép vào phiếu:
+     * 111x = tiền mặt, 112x = chuyển khoản (tiền gửi ngân hàng). Tài khoản
+     * khác thì trả tên loại phiếu — đừng đoán bừa.
+     */
+    public static function hinhThuc(array $p){
+        $no = isset($p['debit_code']) ? (string) $p['debit_code'] : '';
+        if (strpos($no, '111') === 0) return 'Tiền mặt';
+        if (strpos($no, '112') === 0) return 'Chuyển khoản';
+        return !empty($p['vtype_name']) ? (string) $p['vtype_name'] : '—';
+    }
+
     // ===== Số liệu cho báo cáo =====
 
     /**
