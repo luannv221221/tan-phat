@@ -2302,21 +2302,27 @@ function menu_thao_tac($nhan, array $muc, array $tuy = []){
  * @param string $mau   đường dẫn có chỗ {ma}, vd ".../set-status/7?status={ma}"
  * @param array  $khoa  [mã => lý do] — lựa chọn bị khoá (disabled, kèm lý do ở title)
  * @param bool   $duoc  false = không có quyền đổi: cả ô bị khoá
+ * @param array  $hoi   [mã => câu hỏi] — hỏi confirm() trước khi chuyển sang mã đó
+ *                      (vd "Ghi sổ phiếu này? Tồn kho sẽ thay đổi."); bấm Huỷ thì ô
+ *                      quay về trạng thái đang ở, không đi đâu cả.
+ * @param array  $url   [mã => đường dẫn riêng] — khi mã đó không đi qua $mau
+ *                      (vd chứng từ kho: "Đã ghi sổ" = /post/<id>, "Nháp" = /unpost/<id>)
  * @return string HTML đã escape
  */
-function o_chon_trang_thai(array $ds, $dang, $mau, array $khoa = [], $duoc = true){
+function o_chon_trang_thai(array $ds, $dang, $mau, array $khoa = [], $duoc = true, array $hoi = [], array $url = []){
     $html = '<select class="custom-select custom-select-sm w-auto js-chon-trang-thai" aria-label="Trạng thái"'
-          . ($duoc ? ' onchange="if(this.value){location.href=this.value}"' : ' disabled') . '>';
+          . ($duoc ? ' onchange="var o=this.options[this.selectedIndex];if(this.value&amp;&amp;(!o.getAttribute(' . "'data-hoi'" . ')||confirm(o.getAttribute(' . "'data-hoi'" . ')))){location.href=this.value}else{this.value=' . "''" . '}"' : ' disabled') . '>';
     foreach ($ds as $ma => $nhan){
         $ma = (string) $ma;
         if ($ma === (string) $dang){
             $html .= '<option value="" selected>' . e($nhan) . '</option>';
             continue;
         }
-        $url = str_replace('{ma}', rawurlencode($ma), (string) $mau);
+        $di  = isset($url[$ma]) ? (string) $url[$ma] : str_replace('{ma}', rawurlencode($ma), (string) $mau);
+        $them = isset($hoi[$ma]) ? ' data-hoi="' . e($hoi[$ma]) . '"' : '';
         $html .= isset($khoa[$ma])
-            ? '<option value="' . e($url) . '" disabled title="' . e($khoa[$ma]) . '">' . e($nhan) . '</option>'
-            : '<option value="' . e($url) . '">' . e($nhan) . '</option>';
+            ? '<option value="' . e($di) . '" disabled title="' . e($khoa[$ma]) . '">' . e($nhan) . ' — ' . e($khoa[$ma]) . '</option>'
+            : '<option value="' . e($di) . '"' . $them . '>' . e($nhan) . '</option>';
     }
     return $html . '</select>';
 }
