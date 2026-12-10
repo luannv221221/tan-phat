@@ -35,7 +35,7 @@
                     <td><b>{{$item['author_name']}}</b><div class="text-muted small">{{$item['comment']}}</div></td>
                     <td class="small">{{$item['create_at']}}</td>
                     <td class="text-center">{!! $item['status']==1 ? '<span class="badge badge-success">Đã duyệt</span>' : '<span class="badge badge-warning">Chờ duyệt</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if ($item['status']==0 && route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/approve/'.$item['id']}}" class="btn btn-success btn-sm" title="Duyệt"><i class="fas fa-check"></i></a>
                         @endif

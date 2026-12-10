@@ -88,7 +88,7 @@ $badge = ['draft' => 'secondary', 'sent' => 'info', 'accepted' => 'success', 're
                     $duocChuyen = $urlChuyen !== false && route('admin/sales-invoices/add') !== false
                                   && $item['status'] !== 'rejected';
                     ?>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                     <?php if (!empty($hd)): ?>
                         <?php $urlHd = route('admin/sales-invoices/edit/' . (int) $hd['id']); ?>
                         <?php if ($urlHd !== false): ?>
@@ -102,7 +102,7 @@ $badge = ['draft' => 'secondary', 'sent' => 'info', 'accepted' => 'success', 're
                         <span class="text-muted">—</span>
                     <?php endif; ?>
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-info btn-sm" title="Mở"><i class="fas fa-folder-open"></i></a>
                         @endif

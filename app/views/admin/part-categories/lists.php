@@ -57,7 +57,7 @@
                     <td class="text-center">
                         {!! $item['status']==1 ? '<span class="badge badge-success">Hiển thị</span>' : '<span class="badge badge-secondary">Ẩn</span>' !!}
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         <?php /* Danh mục của kho tổng: gara gán hàng của mình vào được, nhưng
                                  không sửa / xoá được (chốt 07/10/2026). Ẩn nút ở đây cho khỏi
                                  bấm vào rồi mới nhận câu từ chối — chốt thật ở tầng Model. */ ?>

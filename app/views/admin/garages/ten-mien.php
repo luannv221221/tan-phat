@@ -78,7 +78,7 @@ $laTong = (int) $item['is_master'] === 1;
                             <td class="text-center">
                                 {!! $d['status']==1 ? '<span class="badge badge-success">Đang bật</span>' : '<span class="badge badge-secondary">Tắt</span>' !!}
                             </td>
-                            <td class="text-center">
+                            <td class="o-thao-tac">
                                 @if ($d['is_primary']!=1 && $d['status']==1)
                                 <a href="{{_WEB_URL.'/admin/'.$routeBase.'/ten-mien-chinh/'.$d['id']}}"
                                    class="btn btn-info btn-sm" title="Đặt làm tên miền chính"><i class="fas fa-star"></i></a>

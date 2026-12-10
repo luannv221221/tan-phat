@@ -82,7 +82,7 @@ $pg = phan_trang((array) $dataList); $dataList = $pg['rows'];
                             ? '<span class="badge badge-success">Đang dùng</span>'
                             : '<span class="badge badge-secondary">Ngừng</span>' !!}
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (dong_cua_gara($item))
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-warning btn-sm" title="Sửa"><i class="fas fa-edit"></i></a>

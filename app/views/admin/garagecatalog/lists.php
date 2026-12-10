@@ -82,7 +82,7 @@ $tien = function ($v){ return $v === null || $v === '' ? '' : number_format((flo
                             @endif
                         @endif
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (!empty($r['hang_rieng']) && route('admin/'.$routeBase.'/xoa-rieng/'.$r['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/xoa-rieng/'.$r['id']}}"
                            onclick="return confirm('Xoá {{$r['name']}} khỏi danh mục riêng?')"

@@ -119,7 +119,7 @@ $laThu = $loai === 'thu';
                     <td class="text-right font-weight-bold">
                         <?php echo e($tien($r['amount'])); ?> ₫
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/in/'.$r['id']}}" target="_blank" rel="noopener"
                            class="btn btn-default btn-sm" title="In phiếu"><i class="fas fa-print"></i></a>
                         @if (route('admin/'.$routeBase.'/edit/'.$r['id']))

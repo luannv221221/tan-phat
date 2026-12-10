@@ -71,7 +71,9 @@ $pg = phan_trang((array) $dataList); $rows = $pg['rows'];
             @if (!empty($rows))
                 @foreach ($rows as $item)
                 <tr>
-                    <td class="font-weight-bold">{{$item['po_no']}}</td>
+                    <?php /* Số đơn không ngắt ở dấu gạch ("DM-" / "000001"): cột thao tác
+                             nay giữ đủ ba nút một hàng, cột này hết chỗ để co. */ ?>
+                    <td class="font-weight-bold text-nowrap">{{$item['po_no']}}</td>
                     <td>{{$item['order_date']}}</td>
                     <td>
                         {{!empty($item['partner_full']) ? $item['partner_full'] : $item['partner_name']}}
@@ -113,7 +115,7 @@ $pg = phan_trang((array) $dataList); $rows = $pg['rows'];
                         <span class="text-muted">chưa nhập kho</span>
                         <?php endif; ?>
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}"
                            class="btn btn-warning btn-sm" title="Mở đơn"><i class="fas fa-edit"></i></a>

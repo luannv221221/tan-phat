@@ -50,7 +50,7 @@
                     <td class="text-right">{{number_format((float)$item['price'],0,',','.')}} ₫</td>
                     <td class="text-center">{!! $item['status']==1 ? '<span class="badge badge-success">Có</span>' : '<span class="badge badge-secondary">Ngừng</span>' !!}</td>
                     <td class="text-center">{!! $item['show_on_web']==1 ? '<span class="badge badge-info">Có</span>' : '<span class="badge badge-light">Không</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-warning btn-sm" title="Sửa"><i class="fas fa-edit"></i></a>
                         @endif

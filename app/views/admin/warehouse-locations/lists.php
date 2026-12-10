@@ -53,7 +53,7 @@
                     <td class="text-muted">{{$r['warehouse_code']}}</td>
                     <td class="text-center">{{$r['level']}}</td>
                     <td class="text-center">{!! (int)$r['status']===1 ? '<span class="badge badge-success">Bật</span>' : '<span class="badge badge-secondary">Tắt</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$r['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$r['id']}}" class="btn btn-sm btn-outline-primary"><i class="fas fa-edit"></i></a>
                         @endif

@@ -91,7 +91,7 @@
                             ? '<span class="badge badge-success">Đang giao dịch</span>'
                             : '<span class="badge badge-secondary">Đã tắt</span>' !!}
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-warning btn-sm" title="Hồ sơ + xe của khách"><i class="fas fa-edit"></i></a>
                         @endif

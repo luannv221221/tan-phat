@@ -46,7 +46,7 @@
                     <td>{{VehiclesModel::tenXe($x) !== '' ? VehiclesModel::tenXe($x) : '—'}}</td>
                     <td class="small text-muted">{{!empty($x['so_khung']) ? $x['so_khung'] : '—'}}{{!empty($x['so_may']) ? ' / '.$x['so_may'] : ''}}</td>
                     <td class="text-right">{!! $x['so_km'] !== null ? number_format($x['so_km'], 0, ',', '.') : '<span class="text-muted">—</span>' !!}</td>
-                    <td class="text-center text-nowrap">
+                    <td class="o-thao-tac">
                         @if (route('admin/receptions/add'))
                         <a href="{{_WEB_URL.'/admin/receptions/add?vehicle_id='.$x['id']}}" class="btn btn-sm btn-outline-info" title="Tiếp nhận xe này"><i class="fas fa-clipboard-check"></i></a>
                         @endif

@@ -110,7 +110,7 @@
                         @endif
                     </td>
                     <td class="text-center">{!! $item['status']==1 ? '<span class="badge badge-success">Dùng</span>' : '<span class="badge badge-secondary">Ẩn</span>' !!}</td>
-                    <td class="text-center text-nowrap">
+                    <td class="o-thao-tac">
                         @if (route('admin/receptions/add'))
                         <a href="{{_WEB_URL.'/admin/receptions/add?vehicle_id='.$item['id']}}" class="btn btn-info btn-sm" title="Tiếp nhận xe này"><i class="fas fa-clipboard-check"></i></a>
                         @endif

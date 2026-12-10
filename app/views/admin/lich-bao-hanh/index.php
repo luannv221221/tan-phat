@@ -87,7 +87,7 @@ $__themDuoc = route('admin/warranty/add');
                     </td>
                     <td>{{!empty($r['technician']) ? $r['technician'] : '—'}}</td>
                     <td class="text-center"><span class="badge badge-{{$badge[$r['status']] ?? 'secondary'}}">{{$statuses[$r['status']] ?? $r['status']}}</span></td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/warranty/edit/'.$r['id']))
                         <a href="{{_WEB_URL.'/admin/warranty/edit/'.$r['id']}}" class="btn btn-info btn-sm"><i class="fas fa-folder-open"></i></a>
                         @endif

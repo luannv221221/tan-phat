@@ -36,7 +36,7 @@
                     <td class="text-muted">{{!empty($r['source'])?$r['source']:'—'}}</td>
                     <td class="text-muted">{{$r['create_at']}}</td>
                     <td class="text-center">{!! (int)$r['status']===1 ? '<span class="badge badge-success">Nhận</span>' : '<span class="badge badge-secondary">Tắt</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if ((int)$r['status']===1)
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/set-status/'.$r['id'].'?status=0'}}" class="btn btn-sm btn-outline-secondary" title="Tắt">Tắt</a>
                         @else

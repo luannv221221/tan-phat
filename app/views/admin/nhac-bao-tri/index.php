@@ -105,7 +105,7 @@
                         </div>
                     </td>
                     <td class="text-center">{!! !empty($r['reminded_at']) ? '<span class="badge badge-success" title="'.e($r['reminded_at']).'">Rồi</span>' : '<span class="text-muted">—</span>' !!}</td>
-                    <td class="text-center text-nowrap">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$r['id']))
                             @if (!empty($r['reminded_at']))
                             <a href="{{_WEB_URL.'/admin/'.$routeBase.'/unremind/'.$r['id']}}" class="btn btn-sm btn-outline-secondary" title="Bỏ đánh dấu"><i class="fas fa-undo"></i></a>

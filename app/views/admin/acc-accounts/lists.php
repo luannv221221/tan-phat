@@ -65,7 +65,7 @@
                             ? '<span class="badge badge-success">Đang dùng</span>'
                             : '<span class="badge badge-secondary">Ngừng</span>' !!}
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         <?php /* Dòng của hệ thống tài khoản dùng chung: gara chọn được
                                  khi khai loại phiếu, nhưng không sửa. Ẩn nút cho khỏi
                                  bấm vào rồi mới nhận câu từ chối — chốt thật ở Model. */ ?>

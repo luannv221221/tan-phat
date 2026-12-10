@@ -1275,6 +1275,47 @@ details.dang-co > ul > li { line-height: 1.6; }
     .thanh-truot-tren__nut { border-radius: 7px; }
 }
 
+/* ==========================================================================
+   21. Ô THAO TÁC CUỐI DÒNG — CÁC NÚT NẰM TRÊN MỘT HÀNG NGANG
+   --------------------------------------------------------------------------
+   Khách gửi ảnh danh sách Đơn mua 10/12/2026: cột "Thao tác" có ba nút Sửa
+   (vàng) / Khai serial (viền xanh) / Xoá (đỏ), nút Xoá rớt xuống dòng thứ hai
+   dưới hai nút kia — "chuyển hết icon thành hàng ngang cho đồng nhất nhé".
+
+   Vì sao rớt, kể cả trên máy tính 1280px: bảng tự chia cột. Cột khai rộng
+   150px bị co còn ~140px (tổng bề rộng các cột khai vượt khung), trừ 2 x 14px
+   lề còn 111px, mà ba nút + khoảng cách cần 131px. Dấu cách giữa hai nút là
+   chỗ được phép xuống dòng, nên nút cuối rớt. Màn ít cột thì đủ chỗ, màn nhiều
+   cột thì rớt — bốn màn đã tự vá lẻ bằng `text-nowrap`, mấy chục màn thì chưa.
+
+   Chữa MỘT chỗ: mọi ô có nút mang lớp `o-thao-tac` (tests/NutThaoTacMotHangTest
+   chặn ô nào quên). Ô không xuống dòng thì cột tự nở đủ chứa cả hàng nút, các
+   cột chữ co lại nhường chỗ; bảng dài hơn màn điện thoại thì `.table-responsive`
+   cho trượt ngang như mọi cột khác (khách chốt 13/11: trượt, không ghim cột).
+   ========================================================================== */
+.table td.o-thao-tac {
+    white-space: nowrap;
+    text-align: center;
+}
+/* Cùng một đường giữa: nút chữ (Zalo, Phân quyền, Chuyển) cạnh nút hình */
+.o-thao-tac .btn { vertical-align: middle; }
+/* Nút đi bằng POST phải nằm trong <form> — form là khối, tự chiếm một dòng
+   riêng. Cho nó đứng vào hàng như một nút, cách nút bên cạnh như hai nút. */
+.o-thao-tac form { display: inline-flex; margin: 0; vertical-align: middle; }
+.o-thao-tac form + .btn,
+.o-thao-tac .btn + form,
+.o-thao-tac form + form { margin-left: 4px; }
+/* Cùng cỡ: hình FontAwesome 5 không cố định bề ngang — cái bút rộng hơn thùng
+   rác — nên nút Sửa rộng 39px, nút Xoá 37px. Cố định hình 1.25em như .fa-fw. */
+.o-thao-tac .btn > i:only-child { width: 1.25em; text-align: center; }
+/* Cùng chiều cao: nút hình cao 27px (hình 1em), nút chữ "Phân quyền" / "Chuyển"
+   cao 33,5px (chữ cao 1,5em), nút Zalo 25px — đứng cạnh nhau thành bậc thang.
+   Kéo về cùng 1em + lề + viền. CHỈ màn rộng: dưới 768px mọi .btn-sm đã cao
+   40px cho ngón tay (mục 18), luật này mà chạy ở đó là thu nhỏ vùng bấm. */
+@media (min-width: 768px) {
+    .o-thao-tac .btn-sm { line-height: 1; min-height: calc(1em + 14px); }
+}
+
 @media print {
     .thanh-truot-tren,
     .goi-y-truot { display: none !important; }

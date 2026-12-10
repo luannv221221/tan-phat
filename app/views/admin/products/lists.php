@@ -203,7 +203,7 @@ $to   = $perPage > 0 ? min($page * $perPage, $total) : $total;
                             ? '<span class="badge badge-light border text-muted d-block mt-1" title="Vẫn xuất hoá đơn / nhập xuất kho được">Không lên web</span>'
                             : '' !!}
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id'].ngu_canh_qs()}}" class="btn btn-warning btn-sm" title="Sửa"><i class="fas fa-edit"></i></a>
                         @endif

@@ -62,7 +62,7 @@ $__tronCongTy = count($__cacCongTy) > 1;
                         @endif
                     </td>
                     <td class="text-center">{{$item['so_nguoi']}}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (!empty($item['sua_duoc']))
                         <a href="{{_WEB_URL.'/admin/groups/permission/'.$item['id']}}" class="btn btn-primary btn-sm"><i class="fas fa-key mr-1"></i> Phân quyền</a>
                         @endif

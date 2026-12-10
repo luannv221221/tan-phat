@@ -26,7 +26,7 @@
                     <td class="text-right">{{rtrim(rtrim(number_format((float)$item['discount_percent'],2,'.',''),'0'),'.')}}%</td>
                     <td class="text-muted">{{!empty($item['note'])?$item['note']:'—'}}</td>
                     <td class="text-center">{!! $item['status']==1 ? '<span class="badge badge-success">Bật</span>' : '<span class="badge badge-secondary">Ẩn</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-warning btn-sm"><i class="fas fa-edit"></i></a>
                         @endif

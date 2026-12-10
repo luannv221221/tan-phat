@@ -111,7 +111,7 @@ $doCo = function($b){
                             ? '<span class="badge badge-success">Đang hiện</span>'
                             : '<span class="badge badge-secondary">Đang ẩn</span>' !!}
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-info btn-sm" title="Sửa"><i class="fas fa-pen"></i></a>
                         @endif

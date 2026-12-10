@@ -139,7 +139,7 @@
                     <td>{{!empty($item['phone'])?$item['phone']:'—'}}</td>
                     <td>{{!empty($item['tax_code'])?$item['tax_code']:'—'}}</td>
                     <td class="text-center">{!! $item['status']==1 ? '<span class="badge badge-success">Dùng</span>' : '<span class="badge badge-secondary">Ẩn</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-warning btn-sm"><i class="fas fa-edit"></i></a>
                         @endif

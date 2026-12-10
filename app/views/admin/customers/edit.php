@@ -49,7 +49,7 @@ $statusOn = isset($old['status']) ? (int) $old['status'] === 1 : (int) $item['st
                             <td class="small text-muted">{{!empty($x['so_khung']) ? $x['so_khung'] : '—'}}{{!empty($x['so_may']) ? ' / '.$x['so_may'] : ''}}</td>
                             <td class="text-right">{!! $x['so_km'] !== null ? number_format($x['so_km'], 0, ',', '.') : '<span class="text-muted">—</span>' !!}</td>
                             <td class="text-center">{{isset($soPhieu[(int)$x['id']]) ? (int)$soPhieu[(int)$x['id']] : 0}}</td>
-                            <td class="text-center text-nowrap">
+                            <td class="o-thao-tac">
                                 @if (route('admin/receptions/add'))
                                 <a href="{{_WEB_URL.'/admin/receptions/add?vehicle_id='.$x['id']}}" class="btn btn-sm btn-outline-info" title="Lập phiếu tiếp nhận xe này"><i class="fas fa-clipboard-check"></i></a>
                                 @endif

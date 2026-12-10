@@ -70,7 +70,7 @@ $__laBaoTri = ($loai === 'bao_tri');
                     <td>{!! $h['type']==='return' ? '<span class="badge badge-success">Trả thiết bị</span>' : '<span class="badge badge-info">Nhận thiết bị</span>' !!}</td>
                     <td>{{$h['handover_date']}}</td>
                     <td class="text-muted small">{{!empty($h['deliverer'])?$h['deliverer']:'—'}} → {{!empty($h['receiver'])?$h['receiver']:'—'}}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/handover-print/'.$h['id']}}" target="_blank" class="btn btn-sm btn-outline-primary" title="In"><i class="fas fa-print"></i></a>
                         @if (route('admin/'.$routeBase.'/delete/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/handover-delete/'.$h['id']}}" onclick="return confirm('Xoá biên bản này?')" class="btn btn-sm btn-outline-danger" title="Xoá"><i class="fas fa-trash"></i></a>

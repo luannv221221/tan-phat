@@ -35,7 +35,7 @@
                     <td class="text-right text-success">{{number_format((float)$item['surplus_value'],0,',','.')}}</td>
                     <td class="text-right text-danger">{{number_format((float)$item['shortage_value'],0,',','.')}}</td>
                     <td class="text-center">{!! $item['status']==1 ? '<span class="badge badge-primary">Đã chốt</span>' : '<span class="badge badge-secondary">Nháp</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-info btn-sm"><i class="fas fa-folder-open"></i></a>
                         @endif

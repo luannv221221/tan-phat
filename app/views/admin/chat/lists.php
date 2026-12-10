@@ -40,7 +40,7 @@
                     </td>
                     <td class="small text-muted">{{$c['last_message_at']}}</td>
                     <td class="text-center">{!! $c['status']=='open' ? '<span class="badge badge-success">Mở</span>' : '<span class="badge badge-secondary">Đóng</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/1'))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/view/'.$c['id']}}" class="btn btn-info btn-sm"><i class="fas fa-comment-dots"></i></a>
                         @endif

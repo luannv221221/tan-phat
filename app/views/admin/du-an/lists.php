@@ -63,7 +63,7 @@
                     <td>{{!empty($item['client'])?$item['client']:'—'}}</td>
                     <td>{{!empty($item['completed_at'])?$item['completed_at']:'—'}}</td>
                     <td class="text-center">{!! $item['is_published']==1 ? '<span class="badge badge-success">Đã đăng</span>' : '<span class="badge badge-secondary">Nháp</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-warning btn-sm"><i class="fas fa-edit"></i></a>
                         @endif

@@ -35,7 +35,7 @@
                     <td><i class="fas fa-arrow-right text-muted mr-1"></i>{{$item['to_name']}}</td>
                     <td class="text-right font-weight-bold">{{number_format((float)$item['total_value'],0,',','.')}} ₫</td>
                     <td class="text-center">{!! $item['status']==1 ? '<span class="badge badge-primary">Đã ghi sổ</span>' : '<span class="badge badge-secondary">Nháp</span>' !!}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-info btn-sm"><i class="fas fa-folder-open"></i></a>
                         @endif

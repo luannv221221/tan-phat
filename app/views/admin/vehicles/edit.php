@@ -66,7 +66,7 @@ $soPhieu = count((array) $phieuDs);
                     <td class="text-muted small">{{!empty($p['yeu_cau_khach']) ? mb_substr($p['yeu_cau_khach'], 0, 80) : '—'}}</td>
                     <td class="small">{{!empty($p['co_van_ten']) ? $p['co_van_ten'] : (!empty($p['co_van']) ? $p['co_van'] : '—')}}</td>
                     <td class="text-center"><span class="badge badge-{{$badgeTN[$p['status']] ?? 'secondary'}}">{{$statusTN[$p['status']] ?? $p['status']}}</span></td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/receptions/edit/'.$p['id']))
                         <a href="{{_WEB_URL.'/admin/receptions/edit/'.$p['id']}}" class="btn btn-sm btn-outline-info"><i class="fas fa-folder-open"></i></a>
                         @endif

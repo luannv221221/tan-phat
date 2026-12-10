@@ -45,7 +45,7 @@
                     <td class="text-muted">{{mb_strimwidth($r['subject']?$r['subject'].' — ':'', 0, 40, '')}}{{mb_strimwidth((string)$r['message'], 0, 60, '…')}}</td>
                     <td class="text-muted small">{{$r['create_at']}}</td>
                     <td class="text-center">{!! $r['status']==='handled' ? '<span class="badge badge-success">Đã xử lý</span>' : '<span class="badge badge-warning">Mới</span>' !!}</td>
-                    <td class="text-center"><a href="{{_WEB_URL.'/admin/'.$routeBase.'/view/'.$r['id']}}" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a></td>
+                    <td class="o-thao-tac"><a href="{{_WEB_URL.'/admin/'.$routeBase.'/view/'.$r['id']}}" class="btn btn-sm btn-outline-primary"><i class="fas fa-eye"></i></a></td>
                 </tr>
                 @endforeach
             @else

@@ -146,7 +146,7 @@ $__cot = $toanQuyen
                         @endif
                     </td>
                     <td>{{$item['group_name']}}</td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if ($__suaDuoc && route('admin/users/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/users/edit/'.$item['id']}}" class="btn btn-warning btn-sm" title="Sửa"><i class="fas fa-edit"></i></a>
                         @endif

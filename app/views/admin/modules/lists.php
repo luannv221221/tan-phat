@@ -59,7 +59,7 @@
                             ? '<span class="badge badge-success">'.(int)$soNhom.' nhóm</span>'
                             : '<span class="badge badge-secondary">chưa nhóm nào</span>' !!}
                     </td>
-                    <td class="text-center">
+                    <td class="o-thao-tac">
                         @if (route('admin/'.$routeBase.'/edit/'.$item['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-warning btn-sm" title="Sửa"><i class="fas fa-edit"></i></a>
                         @endif

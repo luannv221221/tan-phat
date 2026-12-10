@@ -78,7 +78,7 @@ $daNhap = !empty($item['goods_receipt_id']);
                                         ? '<span class="badge badge-success">' . $dem . '/' . $sl . '</span>'
                                         : '<span class="badge badge-warning">' . $dem . '/' . $sl . '</span>') !!}
                             </td>
-                            <td class="text-center">
+                            <td class="o-thao-tac">
                                 <button type="button" class="btn btn-sm btn-outline-primary"
                                         data-toggle="modal" data-target="#sn-{{$poi}}">
                                     <i class="fas fa-keyboard mr-1"></i> Nhập tem
