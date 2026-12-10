@@ -5,6 +5,11 @@
  *   C:\xampp\php\php.exe migrate.php              -> chay cac migration dang cho
  *   C:\xampp\php\php.exe migrate.php status       -> xem trang thai
  *   C:\xampp\php\php.exe migrate.php rollback     -> rollback batch gan nhat
+ *   C:\xampp\php\php.exe migrate.php rollback 000132 -> rollback RIENG migration 000132 (bat ke batch)
+ *   C:\xampp\php\php.exe migrate.php chay 000132  -> chay RIENG migration 000132, batch rieng.
+ *                        Migration "chi chay tay" (Migration::$chiChayTay) thi `migrate.php`
+ *                        tron BO QUA, chi lenh nay moi chay — vd 000132 doi ten mien chinh,
+ *                        phai cho co chung chi SSL (deploy/TEN-MIEN-ETEK-AI-VN.md).
  *   C:\xampp\php\php.exe migrate.php make ten_gi_do -> sinh file migration moi
  *
  * Exit code 0 = thanh cong, 1 = loi (dung duoc cho CI).
@@ -54,7 +59,11 @@ try {
             break;
 
         case 'rollback':
-            $migrator->rollback();
+            $migrator->rollback($arg);
+            break;
+
+        case 'chay':
+            $migrator->chay($arg);
             break;
 
         case 'status':
@@ -67,7 +76,7 @@ try {
 
         default:
             echo "Lenh khong hop le: $command\n";
-            echo "Cac lenh: migrate | rollback | status | make <ten>\n";
+            echo "Cac lenh: migrate | rollback [so] | chay <so> | status | make <ten>\n";
             exit(1);
     }
 

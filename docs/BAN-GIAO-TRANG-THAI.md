@@ -154,6 +154,16 @@ trên form); hai ghi chú chờ khách — xem mục 5.
    chuyển DNS), hướng dẫn `deploy/CHUYEN-TEN-MIEN-ETEKSOFTS.md` **6.6** (thay 6.3).
    Chưa làm trên máy chủ lúc viết. Tên miền RIÊNG của công ty (không phải
    `.eteksofts.vn`) cần Caddy đứng trước Apache — chưa làm, chờ có công ty cần.
+7. **Tên miền `etek.ai.vn` (anh nhắn 10/12/2026: "dùng etek.ai.vn thay cái cũ cho dễ
+   gõ")** — Tân Phát ở `etek.ai.vn`, công ty ở `<mã>.etek.ai.vn`, tên cũ vẫn chạy song
+   song. Làm đúng 6 bước trong **`deploy/TEN-MIEN-ETEK-AI-VN.md`**: DNS `*` ở Mắt Bão →
+   `ServerAlias` khối 80 → `migrate.php` (`000131` chỉ thêm tên; máy chủ có thể còn thiếu
+   cả `000123` → `000130`) rồi `git pull` → chứng chỉ wildcard `etek.ai.vn` +
+   `*.etek.ai.vn` (acme-dns, CNAME `_acme-challenge.etek.ai.vn`) + khối 443 riêng → đo ổ
+   khoá → **`migrate.php chay 000132`** (đổi tên chính, CHẠY TAY; `migrate.php` trơn bỏ
+   qua nó; gỡ bằng `migrate.php rollback 000132`). Đo 10/12: `etek.ai.vn` + `www` đúng
+   IP, `*.etek.ai.vn` CHƯA có, `http://etek.ai.vn` ra 404 "Không tìm thấy công ty",
+   `https://` trả chứng chỉ eteksofts.vn (vẫn 5 tên — 6.6 của eteksofts chưa làm).
 
 ## 5. Chờ khách trả lời — đừng tự đoán
 

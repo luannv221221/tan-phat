@@ -201,16 +201,25 @@ $laTong = (int) $item['is_master'] === 1;
                         <br><code>ServerAlias *.{{!empty($tenMienGoc) ? $tenMienGoc : 'tên-miền-gốc'}}</code>
                         <br>rồi restart Apache.
                     </li>
+                    <?php /* 10/12/2026: bản trước ghi "chứng chỉ ghi từng tên, mỗi lần mở công ty
+                             phải cấp lại" — đúng với chứng chỉ kê tên (bước 5.2 của tài liệu
+                             eteksofts). Với chứng chỉ wildcard qua acme-dns thì công ty mở sau
+                             tự có ổ khoá; chỉ tên miền riêng mới phải cấp thêm. */ ?>
                     <li>
-                        <strong>Chứng chỉ SSL</strong> — chứng chỉ ghi <em>từng tên</em>, không phải
-                        wildcard. Tên mới phải được thêm vào: chạy lại lệnh <code>win-acme</code>,
-                        thêm tên đó vào danh sách <code>--host</code>, rồi restart Apache
-                        (xem <code>deploy/CHUYEN-TEN-MIEN-ETEKSOFTS.md</code>, bước 5.2).
+                        <strong>Chứng chỉ SSL</strong> — làm <em>một lần</em> chứng chỉ wildcard
+                        (<code>win-acme</code> + acme-dns) cho
+                        <code>{{!empty($tenMienGoc) ? $tenMienGoc : 'tên-miền-gốc'}}</code> +
+                        <code>*.{{!empty($tenMienGoc) ? $tenMienGoc : 'tên-miền-gốc'}}</code>
+                        (xem <code>deploy/TEN-MIEN-ETEK-AI-VN.md</code>, bước 4) thì mọi địa chỉ
+                        <code>&lt;mã công ty&gt;.{{!empty($tenMienGoc) ? $tenMienGoc : 'tên-miền-gốc'}}</code>
+                        tự có ổ khoá, kể cả công ty mở sau. Tên miền <em>riêng</em> của một công ty
+                        thì wildcard không phủ — phải chạy <code>win-acme</code> cấp chứng chỉ riêng
+                        cho nó rồi restart Apache.
                     </li>
                 </ol>
                 <p class="mb-0 text-muted">
-                    DNS và Apache làm một lần là đủ cho mọi công ty. Riêng chứng chỉ thì
-                    <strong>mỗi lần mở công ty mới hay khai tên mới đều phải cấp lại</strong>.
+                    DNS, Apache và chứng chỉ wildcard làm một lần là đủ cho mọi công ty. Chỉ tên miền
+                    <strong>riêng</strong> mới phải cấp chứng chỉ thêm.
                 </p>
             </div>
         </div>

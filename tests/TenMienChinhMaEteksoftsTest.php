@@ -41,6 +41,11 @@ $tong = $pdo->query("SELECT id, code FROM garages WHERE is_master = 1 LIMIT 1")-
 $coGoc = (int) $pdo->query("SELECT COUNT(*) FROM garage_domains WHERE garage_id = " . (int) $tong['id']
                            . " AND host = 'eteksofts.vn'")->fetchColumn() > 0;
 if (!$coGoc){ echo "\n[SKIP] Cong ty tong chua co eteksofts.vn (chua chay 000112).\n"; exit(summary()); }
+/* 10/12/2026: 000132 (chạy tay, sau khi có chứng chỉ etek.ai.vn) đổi tiếp tên chính
+   sang <mã>.etek.ai.vn — máy nào đã chạy nó thì điều file này gác không còn đúng
+   nữa; TenMienEtekAiVnThatTest gác thay. */
+$da132 = $pdo->query("SELECT COUNT(*) FROM site_settings WHERE skey = 'ten_mien_chinh_truoc_000132'")->fetchColumn();
+if ((int) $da132 > 0){ echo "\n[SKIP] 000132 da chay tay o may nay — ten chinh la <ma>.etek.ai.vn (xem TenMienEtekAiVnThatTest).\n"; exit(summary()); }
 
 $chinhCua = function($gid) use ($pdo){
     $st = $pdo->prepare('SELECT host FROM garage_domains WHERE garage_id = ? AND is_primary = 1');

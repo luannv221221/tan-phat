@@ -27,6 +27,23 @@ abstract class Migration {
     /** @var Database */
     protected $db;
 
+    /**
+     * CHỈ CHẠY TAY (10/12/2026). Đặt `true` cho migration chỉ được chạy khi người
+     * vận hành chủ động gọi, sau một việc ngoài hệ thống (vd. 000132 đổi tên
+     * miền chính — phải chờ có chứng chỉ SSL):
+     *
+     *   php migrate.php              -> BỎ QUA nó (vẫn ở trạng thái chờ, có nhắc lệnh)
+     *   php migrate.php chay 000132  -> chạy riêng nó, một batch riêng
+     *   php migrate.php rollback 000132 -> gỡ riêng nó, bất kể batch
+     *
+     * Migrator đặt `$dangChayTay = true` ngay trước khi gọi up() theo lệnh `chay`.
+     * Migration chỉ-chạy-tay nên tự KIỂM cờ đó và ném lỗi nếu chưa bật: trình
+     * chạy CŨ (máy chủ chưa kéo code mới) không biết bỏ qua, gặp lỗi thì dừng mà
+     * không ghi là đã chạy — đỡ hơn lặng lẽ chạy sớm.
+     */
+    public $chiChayTay  = false;
+    public $dangChayTay = false;
+
     public function setDb(Database $db){
         $this->db = $db;
         return $this;
