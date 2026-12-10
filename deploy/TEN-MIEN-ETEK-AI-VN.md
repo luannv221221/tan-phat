@@ -102,8 +102,8 @@ git pull --ff-only origin ban-giao-khach
   thường.
 - `migrate.php status`: máy chủ có thể còn thiếu cả **`000123` → `000131`** (lần đo
   cuối máy chủ mới chạy tới `000122`). `000123` → `000129` đều chỉ thêm cột / thêm dòng,
-  chạy được khi code cũ còn chạy (`docs/BAN-GIAO-TRANG-THAI.md` mục 4). `000130` là của
-  đợt sửa khác gộp cùng — chạy theo ghi chú trong `docs/BAN-GIAO-TRANG-THAI.md`.
+  chạy được khi code cũ còn chạy (`docs/BAN-GIAO-TRANG-THAI.md` mục 4). `000130` (phiếu thu
+  theo đơn bán) chỉ thêm cột `acc_vouchers.quotation_id` cho phép NULL — cũng chạy trước code.
   `000131` chỉ **thêm** tên miền. Dòng **`[CHAY TAY] ... 000132`** là đúng — chưa chạy nó.
 - `migrate.php` in ra từng tên vừa khai: `etek.ai.vn -> cong ty tong`,
   `tp01.etek.ai.vn -> TP01`, `dmsg.etek.ai.vn -> DMSG`... và cuối cùng
