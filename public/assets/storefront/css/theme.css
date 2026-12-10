@@ -229,6 +229,140 @@ a:hover{ color:var(--tp-xanh); }
 .header .header__primary-menu .menu li ul li a:hover{ background:var(--tp-xanh-50); color:var(--tp-xanh); }
 .header .header__primary-menu .menu li ul li i{ color:var(--tp-chu-mo); }
 
+/* Nút mở menu con (.menu__mo — PHP in sẵn, thay thẻ <i> menu.js tự chèn).
+   Trên máy tính nó đứng ĐÚNG chỗ mũi tên cũ (top 11px, right 5px) và không
+   nhận chuột: rê chuột vẫn mở menu con như trước, mũi tên chỉ để nhìn. Ai
+   dùng bàn phím Tab tới nút rồi Enter thì menu.js gắn .mo cho <li>. */
+.header .header__primary-menu .menu .menu__mo{
+  position:absolute; top:11px; right:5px;
+  display:flex; align-items:center; justify-content:center;
+  margin:0; padding:0; border:0; background:none;
+  line-height:1; color:#fff;
+  pointer-events:none;
+}
+.header .header__primary-menu .menu .menu__mo i{ position:static; }
+.header .header__primary-menu .menu li.mo > ul{ display:block; }
+
+/* --------------------------------------------------------------------------
+   6c. Menu trên điện thoại — ngăn kéo trượt ra từ nút ☰
+
+   Khách mở web DMSG trên điện thoại (10/12/2026): "click vào menu lỗi tùm
+   lum, cái logo to ra, menu thì nó thò thụt". Đo ở 375x812, gốc đều nằm ở
+   chỗ kiểu của máy tính lọt vào ngăn kéo và ngăn kéo thiếu luật riêng:
+
+   - Logo trong ngăn kéo không có max-height (luật 46px chỉ bắt logo ở hàng
+     trên) -> logo vuông giãn thành 343x343px, chiếm nửa màn hình.
+   - Nút ✕ float:right rớt xuống dưới ảnh, trôi ra khỏi khối, ngồi cạnh mục
+     menu đầu và bóp cả danh sách còn 338/375px.
+   - Menu con mang nguyên kiểu menu xổ máy tính: bóng đổ, bo góc, padding
+     6px 0 -> thành tấm thẻ nổi, mục con lùi ra NGOÀI mục cha (18 < 20px).
+   - :hover vẫn mở menu con -> Safari iOS nuốt cú chạm đầu.
+   - z-index 100: nút Zalo / gọi (1040), khung chat (9999), nút lên đầu
+     trang (1000) nổi đè lên menu đang mở.
+
+   Chốt: tests/MenuDienThoaiTest.php.
+   -------------------------------------------------------------------------- */
+@media (max-width:767.98px){
+  .header .header__primary-menu{
+    /* Trên MỌI nút nổi — ngăn kéo phủ kín màn hình nên chúng nằm khuất sau
+       nó, đóng menu là hiện lại. Header ở khổ này là position:static nên
+       không tạo ngữ cảnh xếp lớp, số này so thẳng với các nút nổi. */
+    z-index:10050;
+    overscroll-behavior:contain;
+    -webkit-overflow-scrolling:touch;
+    /* Đóng thì ẩn hẳn: không Tab vào được link nằm ngoài màn hình */
+    visibility:hidden;
+    transition:left .3s ease, right .3s ease, visibility .3s;
+  }
+  .header .header__primary-menu.open{ visibility:visible; }
+  html.menu-dang-mo, html.menu-dang-mo body{ overflow:hidden; }
+
+  /* Đầu ngăn kéo: logo trái — nút đóng phải, một hàng, dính trên cùng khi
+     cuộn danh sách dài. */
+  .header .header__primary-menu .menu-ngan-keo__dau{
+    display:flex; align-items:center; justify-content:space-between; gap:12px;
+    position:sticky; top:0; z-index:2;
+    min-height:60px; padding:8px 8px 8px 20px;
+    background:#fff; border-bottom:1px solid var(--tp-vien);
+  }
+  .header .header__primary-menu .menu-ngan-keo__logo{
+    display:flex; align-items:center; flex:1 1 auto; min-width:0;
+  }
+  .header .header__primary-menu .menu-ngan-keo__logo img{
+    display:block; max-height:40px; width:auto; height:auto; max-width:100%;
+    object-fit:contain;
+  }
+  .header .header__primary-menu .close{
+    float:none; flex:0 0 auto;
+    width:44px; height:44px; margin:0; padding:0;
+    display:flex; align-items:center; justify-content:center;
+    font-size:2rem; font-weight:400; line-height:1;
+    color:var(--tp-chu-mo); background:transparent !important;
+    border:0; border-radius:50%;
+  }
+  .header .header__primary-menu .close:active{ background:var(--tp-xanh-50) !important; }
+
+  /* style.css kẻ viền dưới cho MỌI <div> con của nav — gồm cả .container */
+  .header .header__primary-menu .container{ padding:0; max-width:none; border-bottom:0; }
+  .header .header__primary-menu .menu{
+    display:block; height:auto; margin:0; padding:0 0 32px;
+  }
+  .header .header__primary-menu .menu li{ position:relative; }
+
+  /* Mọi cấp cùng một nhịp hàng 48px, cùng một đường kẻ chạy hết bề ngang.
+     Viết rõ từng padding-* để cấp con chỉ đổi padding-left. */
+  .header .header__primary-menu .menu > li > a,
+  .header .header__primary-menu .menu li ul li a{
+    display:block; min-height:48px;
+    padding-top:13px; padding-bottom:13px; padding-left:20px; padding-right:20px;
+    font-size:.95rem; font-weight:500; line-height:1.4;
+    color:var(--tp-chu) !important; background:transparent;
+    border-bottom:1px solid var(--tp-vien);
+    /* Tên dài xuống dòng chứ không bị cắt / chui dưới mũi tên */
+    white-space:normal; overflow-wrap:anywhere;
+  }
+  .header .header__primary-menu .menu li ul li a{ padding-left:36px; font-weight:400; font-size:.925rem; }
+  .header .header__primary-menu .menu li ul li ul li a{ padding-left:52px; }
+  .header .header__primary-menu .menu li.has-children > a{ padding-right:60px; }
+
+  .header .header__primary-menu .menu > li > a::after{ display:none; }
+  .header .header__primary-menu .menu > li:hover > a{ background:transparent; }
+  .header .header__primary-menu .menu li > a:active{ background:var(--tp-xanh-50); }
+
+  /* Nút mở menu con: ô 52x48 ở mép phải hàng — đủ to để chạm, không lẫn với
+     chữ (chạm vào chữ là vào trang của mục, chạm mũi tên là bung mục con). */
+  .header .header__primary-menu .menu .menu__mo{
+    top:0; right:0; width:52px; height:48px;
+    color:var(--tp-chu-mo);
+    pointer-events:auto; cursor:pointer;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .header .header__primary-menu .menu .menu__mo:active{ background:var(--tp-xanh-50); }
+  .header .header__primary-menu .menu .menu__mo i{
+    font-size:1.35rem; line-height:1;
+    color:var(--tp-chu-mo) !important;
+    transform:none; transition:transform .2s ease;
+  }
+  .header .header__primary-menu .menu li.mo > .menu__mo i{
+    transform:rotate(180deg); color:var(--tp-xanh) !important;
+  }
+
+  /* Menu con nằm trong dòng chảy, nền nhạt để tách cấp — bỏ hết kiểu menu xổ */
+  .header .header__primary-menu .menu li ul{
+    display:none;
+    position:static !important;
+    min-width:0; max-height:none; overflow:visible;
+    margin:0; padding:0;
+    background:var(--tp-nen) !important;
+    box-shadow:none; border-radius:0;
+  }
+  /* Chạm = hover trên điện thoại. Để :hover mở menu con thì Safari iOS nuốt
+     cú chạm đầu (phải chạm hai lần mới vào trang). Chỉ lớp .mo mới mở —
+     luật này PHẢI đứng trước luật .mo bên dưới (cùng độ ưu tiên). */
+  .header .header__primary-menu .menu li:hover > ul{ display:none; }
+  .header .header__primary-menu .menu li.mo > ul{ display:block; }
+}
+
 /* --------------------------------------------------------------------------
    6b. Thanh lọc xe — dải tra cứu
 
@@ -721,9 +855,12 @@ a:hover{ color:var(--tp-xanh); }
     .ho-tro-noi__nut:hover { transform: none; }
 }
 
-/* Màn hẹp: nhỏ lại và nhích lên cho khỏi đè thanh điều hướng dưới cùng */
+/* Màn hẹp: nhỏ lại và nhích lên cho khỏi đè thanh điều hướng dưới cùng.
+   bottom 64px chứ không 12px: ở khổ này thanh "Chat với chúng tôi" (rộng
+   350px, cao ~50px, sát đáy) phủ gần hết bề ngang và che mất nút gọi — ảnh
+   điện thoại khách DMSG gửi 10/12/2026. Nay ba nút đứng ngay trên thanh chat. */
 @media (max-width: 575.98px) {
-    .ho-tro-noi { left: 10px; bottom: 12px; gap: 9px; }
+    .ho-tro-noi { left: 10px; bottom: 64px; gap: 9px; }
     .ho-tro-noi__nut { width: 42px; height: 42px; font-size: 17px; }
     .ho-tro-noi__chu { font-size: 12px; }
 }

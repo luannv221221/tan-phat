@@ -63,13 +63,23 @@ $renderAccountLinks = function () use ($memberName){
     }
 };
 
-// Bộ render menu đa cấp cho theme (<ul class="menu"> lồng nhau)
+/* Bộ render menu đa cấp cho theme (<ul class="menu"> lồng nhau).
+
+   Mục có menu con in sẵn một NÚT THẬT (.menu__mo) đứng trước <ul>. Bản cũ để
+   menu.js tự chèn thẻ <i> 27x18px làm mũi tên — trên điện thoại đó là chỗ
+   duy nhất bấm mở được menu con, chạm lệch một chút là bị đưa sang trang
+   khác (khách DMSG 10/12/2026: "click vào menu lỗi tùm lum"). Nút thật thì
+   to đủ chạm, có aria-expanded, và chạy đúng cả khi JS chưa tải xong.
+   Trên máy tính nó chỉ là mũi tên chỉ xuống như cũ (rê chuột vẫn mở). */
 $renderMenu = function ($items) use (&$renderMenu){
     foreach ($items as $it){
         $children = !empty($it['children']) ? $it['children'] : [];
         $tgt = (!empty($it['target']) && $it['target'] === '_blank') ? ' target="_blank"' : '';
-        echo '<li><a href="' . e(nav_url($it['url'])) . '"' . $tgt . '>' . e($it['label']) . '</a>';
+        echo '<li' . (!empty($children) ? ' class="has-children"' : '') . '>';
+        echo '<a href="' . e(nav_url($it['url'])) . '"' . $tgt . '>' . e($it['label']) . '</a>';
         if (!empty($children)){
+            echo '<button type="button" class="menu__mo" aria-expanded="false" aria-label="'
+                . e('Mở menu con: ' . $it['label']) . '"><i class="fa fa-angle-down" aria-hidden="true"></i></button>';
             echo '<ul>';
             $renderMenu($children);
             echo '</ul>';
@@ -180,7 +190,7 @@ $renderMenu = function ($items) use (&$renderMenu){
         <div class="container">
             <div class="row align-items-center g-3">
                 <div class="col-2 d-md-none">
-                    <button type="button" class="menu-toggle"><i class="fa fa-bars"></i></button>
+                    <button type="button" class="menu-toggle" aria-label="Mở menu" aria-controls="menu-chinh" aria-expanded="false"><i class="fa fa-bars" aria-hidden="true"></i></button>
                 </div>
                 <div class="col-7 col-md-4">
                     <?php /* text-md-start chứ không phải text-md-left: bản đang dùng là
@@ -242,10 +252,18 @@ $renderMenu = function ($items) use (&$renderMenu){
         </div>
     </div>
 
-    <nav class="header__primary-menu">
-        <div class="d-md-none py-2 px-3 text-center">
-            <a href="<?php echo _WEB_URL; ?>/"><img src="<?php echo e($logoUrl); ?>" alt=""/></a>
-            <button type="button" class="close">&times;</button>
+    <nav class="header__primary-menu" id="menu-chinh">
+        <?php /* Đầu ngăn kéo trên điện thoại: logo trái, nút đóng phải, CÙNG một hàng
+                 (flex — kích thước ở theme.css mục 6c).
+
+                 Bản cũ: khối text-center, ảnh logo không giới hạn chiều cao và nút ✕
+                 float:right. Công ty tải logo vuông lên (DMSG, 10/12/2026) thì logo
+                 giãn hết bề ngang thành 343x343px, còn nút ✕ rớt xuống dưới, trôi
+                 ra khỏi khối (không dọn float) và ngồi cạnh mục menu đầu tiên, bóp
+                 cả danh sách hẹp lại — khách tả là "logo to ra, menu thò thụt". */ ?>
+        <div class="menu-ngan-keo__dau d-md-none">
+            <a class="menu-ngan-keo__logo" href="<?php echo _WEB_URL; ?>/"><img src="<?php echo e($logoUrl); ?>" alt="<?php echo e($siteName); ?>"/></a>
+            <button type="button" class="close" aria-label="Đóng menu">&times;</button>
         </div>
         <div class="container">
             <ul class="menu">

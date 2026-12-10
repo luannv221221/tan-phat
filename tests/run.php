@@ -118,6 +118,7 @@ $tests = [
     'DungChungDuLieuTongTest.php' => 'HE THONG — cong tac "Cho dung chung du lieu tu tong" cua tung cong ty: tat la khong thay du lieu Tan Phat',
     'ThuTienTheoDonBanTest.php'   => 'BAN HANG — don ban: o chon trang thai + menu Thao tac, thu tien theo don (khong thu qua don), chung tu lien quan',
     'NutThaoTacMotHangTest.php'   => 'GIAO DIEN — nut thao tac cuoi dong nam tren MOT hang ngang, cung kieu o moi man danh sach (lop o-thao-tac)',
+    'MenuDienThoaiTest.php'       => 'WEBSITE — menu trang khach tren dien thoai: logo khong phong to, nut dong khong troi, menu con thut vao, nam tren nut Zalo / chat',
 ];
 
 $php      = PHP_BINARY;
