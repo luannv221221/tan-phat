@@ -123,6 +123,7 @@ $tests = [
     'MigrateChayTayTest.php'      => 'MIGRATION — migration chi chay tay: migrate.php bo qua, `chay <so>` chay rieng, `rollback <so>` go rieng',
     'TenMienEtekAiVnTest.php'     => 'TEN MIEN — etek.ai.vn: 000131 chi them, 000132 doi ten chinh + tra ve dung (ca le, SQLite)',
     'TenMienEtekAiVnThatTest.php' => 'TEN MIEN — etek.ai.vn tren CSDL that + HTTP + mo cong ty moi; tai lieu trien khai dung thu tu',
+    'LoiHienTrenPhieuKhoTest.php' => 'KHO — loi ghi so (phieu rong...) hien NGAY tren phieu nhap / xuat / dieu chuyen / kiem ke, khong troi sang trang sau',
 ];
 
 $php      = PHP_BINARY;

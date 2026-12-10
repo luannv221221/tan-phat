@@ -151,6 +151,9 @@ class Goodsissues extends Controller {
         $this->__data['content']['conLaiDon'] = !empty($don)
             ? $this->__model->conLaiTheoDon((int) $don['id'], $this->dongDon((int) $don['id']), (int) $id) : [];
         $this->__data['content']['msg']       = Session::flash('msg');
+        /* Lỗi của post / unpost / xoá quay về đây phải HIỆN ở đây — thiếu dòng này thì
+           câu lỗi nằm chờ trong phiên và bật ra ở trang mở kế tiếp (LoiHienTrenPhieuKhoTest). */
+        $this->__data['content']['msgError']  = Session::flash('msgError');
         $this->__data['content']['errors']    = Session::flash('errors');
         $this->__data['content']['old']       = Session::flash('old');
 
