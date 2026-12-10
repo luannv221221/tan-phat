@@ -2268,14 +2268,15 @@ function menu_thao_tac($nhan, array $muc, array $tuy = []){
           . e($nhan) . '</button>'
           . '<div class="dropdown-menu' . (!empty($tuy['phai']) ? ' dropdown-menu-right' : '') . '">';
 
-    $coMuc = false;
+    /* Vạch ngăn chỉ vẽ GIỮA hai nhóm có mục: hoãn tới khi gặp mục thật kế tiếp —
+       mục sau vạch bị bỏ (không có quyền -> null) thì không để vạch thừa ở đáy
+       menu, hai vạch liền nhau gộp một, không mở đầu bằng vạch. */
+    $coMuc = false; $choVach = false;
     foreach ($muc as $m){
         if (empty($m)) continue;
-        if (!empty($m['chia'])){
-            if ($coMuc) $html .= '<div class="dropdown-divider"></div>';   // không mở đầu bằng vạch ngăn
-            continue;
-        }
-        $coMuc = true;
+        if (!empty($m['chia'])){ $choVach = $coMuc; continue; }
+        if ($choVach) $html .= '<div class="dropdown-divider"></div>';
+        $coMuc = true; $choVach = false;
         $icon = !empty($m['icon']) ? '<i class="fas ' . e($m['icon']) . ' fa-fw mr-2"></i>' : '';
         $chu  = e(isset($m['nhan']) ? $m['nhan'] : '');
 

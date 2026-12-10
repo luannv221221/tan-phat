@@ -51,6 +51,19 @@ ok(mb_strpos($vEdit, 'Thu tiền theo đơn') !== false, 'Co the "Thu tien theo 
 $fn = codeOnly($goc . 'app/helpers/functions.php');
 ok(strpos($fn, 'function menu_thao_tac(') !== false, 'Co helper dung chung menu_thao_tac() cho moi man chung tu');
 
+/* Vạch ngăn chỉ vẽ GIỮA hai nhóm có mục: mục sau vạch bị bỏ (không có quyền xoá
+   -> null) thì không được để lại vạch thừa ở đáy menu; hai vạch liền nhau gộp một. */
+if (function_exists('menu_thao_tac')){
+    $dem = function($html){ return substr_count($html, 'dropdown-divider'); };
+    $a = ['nhan' => 'A', 'url' => '/a'];
+    ok($dem(menu_thao_tac('X', [$a, ['chia' => true], null])) === 0,
+       'menu_thao_tac: muc sau vach bi bo (khong quyen) -> khong con vach thua o day menu');
+    ok($dem(menu_thao_tac('X', [$a, ['chia' => true], ['chia' => true], $a])) === 1,
+       'menu_thao_tac: hai vach lien nhau gop thanh mot');
+    ok($dem(menu_thao_tac('X', [['chia' => true], $a])) === 0, 'menu_thao_tac: khong mo dau bang vach ngan');
+    ok($dem(menu_thao_tac('X', [$a, ['chia' => true], $a])) === 1, 'menu_thao_tac: vach giua hai nhom van ve');
+}
+
 try {
     $pdo = new PDO('mysql:host=' . _HOST . ';port=' . _PORT . ';dbname=' . _DB . ';charset=utf8mb4',
                    _USER, _PASS, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
