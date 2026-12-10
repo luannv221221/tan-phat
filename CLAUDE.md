@@ -95,6 +95,12 @@ PHP MVC tự viết, không framework (`core/`, `app/controllers|models|views`,
   Ngoại lệ gõ tay: biển số, số khung, số máy, số km, ghi chú / tình trạng.
 - Bảng trên điện thoại: **trượt ngang** + dòng gợi ý "Vuốt ngang để xem đủ các
   cột". Khách đã bác cột ghim (sticky) và thẻ xếp dọc.
+- **Màn chứng từ (mẫu EMB anh gửi 10/12/2026):** trạng thái là **ô chọn**
+  (`o_chon_trang_thai()`), các việc gom vào menu **"Thao tác ▾"** / **"In / Xuất file ▾"**
+  (`menu_thao_tac()`); việc chưa làm được thì vẫn hiện nhưng **khoá kèm lý do** ("Chưa
+  chốt", "Đã đủ"); không thêm hàng nút rời. Nút thao tác cuối dòng ở danh sách nằm
+  **một hàng ngang** (lớp `o-thao-tac`). Chốt: `ThanhChonChungTuKhoTest`,
+  `ThanhChonChungTuBanTest`, `NutThaoTacMotHangTest`.
 - **Chữ trên giao diện gọi đơn vị dùng hệ thống là "công ty", không phải "gara"** (khách
   25/11/2026: "gara chỉ là 1 việc của công ty"): Quản lý công ty, Mã công ty, công ty
   tổng, chủ công ty. "gara" chỉ còn ở nghĩa ngành nghề ("thiết bị gara ô tô", "Sửa chữa,

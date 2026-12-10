@@ -1,4 +1,4 @@
-# Bàn giao — trạng thái ngày 25/11/2026
+# Bàn giao — trạng thái ngày 10/12/2026
 
 Viết để một phiên Claude khác nhận việc tiếp. Cách làm việc, kiến trúc và các quy
 tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này chỉ ghi **đang ở
@@ -9,9 +9,9 @@ tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này 
 | | |
 |---|---|
 | Nhánh | `ban-giao-khach` = `origin/ban-giao-khach`, cây sạch |
-| Đợt cuối | 30/11/2026 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
-| Test | **5529 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 30/11/2026 sau đợt `tracking2` + chữ dưới hình lối tắt trên điện thoại |
-| Migration mới nhất | `000129` (`2026_11_30_000129_doi_tuong_phieu_kho.php`). Máy chủ đã chạy tới `000122`; **`000123` → `000129` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Cả 7 đều chỉ thêm cột cho phép NULL / có mặc định, thêm dòng, hoặc đổi chữ trong `modules` |
+| Đợt cuối | 10/12/2026 — mẫu EMB anh gửi (mục 2c): thanh ô chọn trạng thái + menu Thao tác ở 11 màn chứng từ, thu tiền theo đơn bán, icon thao tác một hàng ngang, menu web điện thoại, tên miền `etek.ai.vn`. Trước đó 30/11 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
+| Test | **6105 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 10/12/2026 sau khi gộp đợt mẫu EMB + etek.ai.vn (mục 2c). Mốc trước: 5529 (30/11) |
+| Migration mới nhất | `000132` (`2026_12_10_000132_ten_mien_chinh_etek_ai_vn.php`) — **chạy tay**, chỉ sau khi `etek.ai.vn` có SSL (`migrate.php` trơn bỏ qua nó). Máy chủ đã chạy tới `000122`; **`000123` → `000131` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Cả 9 đều chỉ thêm cột cho phép NULL / có mặc định, thêm dòng, hoặc đổi chữ trong `modules` |
 
 Worktree cũ dọn được (đã merge hết vào `ban-giao-khach`): `.claude/worktrees/kind-mendel-d5ca2f`,
 `competent-herschel-09e8e5`, `sua-loi-khach-2511`, `agent-ab2024cf2229f66b0`,
@@ -20,6 +20,31 @@ Worktree cũ dọn được (đã merge hết vào `ban-giao-khach`): `.claude/w
 Apache ở máy local **không tự bật lại** khi phiên Claude cũ kết thúc. Chạy test thấy
 hàng loạt FAIL phần HTTP thì bật Apache trước (XAMPP Control Panel, hoặc chạy nền
 `C:\xampp\apache\bin\httpd.exe`).
+
+## 2c. Đợt 10/12/2026 — mẫu EMB-don-ban.html + tên miền etek.ai.vn
+
+Anh gửi file mẫu `EMB-don-ban.html` + 4 ảnh: "các nút button em sửa thành dạng select
+cho tất cả các chức năng ... toàn bộ ý tưởng thu tiền, xuất kho cũng trong file đó";
+"chuyển hết icon thành hàng ngang cho đồng nhất"; "dùng tên miền etek.ai.vn thay cái
+cũ"; "web khi click vào menu lỗi tùm lum, logo to ra, menu thò thụt".
+
+| Commit | Việc | Migration |
+|---|---|---|
+| `4bb997e` `5bde274` | **Đơn bán theo mẫu EMB**: ô chọn trạng thái, menu "In / Xuất file", menu "Thao tác" (Xuất kho nhanh / Thu tiền nhanh / Chuyển thành hoá đơn / Xoá — mục khoá kèm lý do). Mục "Chứng từ liên quan": thẻ Xuất kho theo đơn + thẻ **Thu tiền theo đơn** (tổng / đã thu / còn, lịch sử phiếu thu, hình thức tiền mặt / chuyển khoản theo TK nợ 111x / 112x), dòng "Đã giao đủ hàng và thu đủ tiền". Phiếu thu theo đơn: `phieu-thu/add?don_ban=<id>` điền sẵn; **không thu quá đơn** (lập / sửa / bỏ huỷ); đơn đã có phiếu xuất / phiếu thu thì không lùi trạng thái, không xoá. Helper `menu_thao_tac()`, `o_chon_trang_thai()`. Test `ThuTienTheoDonBanTest` | 000130 (`acc_vouchers.quotation_id`) |
+| `80a62e2` `3219522` | Cùng kiểu thanh đó ở 10 màn: phiếu nhập / xuất / điều chuyển / kiểm kê / đơn mua; hoá đơn bán / đơn hàng web / phiếu thu-chi / tiếp nhận / bảo hành. Chỉ đổi view, URL + câu hỏi confirm + quyền như cũ. Test `ThanhChonChungTuKhoTest`, `ThanhChonChungTuBanTest` | — |
+| `97a7b01` | Lỗi ghi sổ (phiếu rỗng...) hiện ngay trên phiếu kho — trước đó `edit()` 4 màn kho không đọc `msgError`, lỗi trôi sang trang sau. Test `LoiHienTrenPhieuKhoTest` | — |
+| `fe39f4b` | Nút thao tác cuối dòng **một hàng ngang** ở mọi danh sách (lớp `o-thao-tac`, 58 view). Test `NutThaoTacMotHangTest` | — |
+| `95d6750` | Menu web trang khách trên điện thoại: logo không phóng to, nút ✕ không trôi, menu con thụt vào, nằm trên nút Zalo / chat. Test `MenuDienThoaiTest` | — |
+| `017c9fd` | **Tên miền `etek.ai.vn`** (Tân Phát) + `<mã>.etek.ai.vn` (mọi công ty), tên cũ vẫn chạy. 000132 đổi tên chính — **chạy tay** sau SSL (`Migration::$chiChayTay`, `migrate.php chay 000132` / `rollback 000132`). Cách làm: `deploy/TEN-MIEN-ETEK-AI-VN.md` | 000131 (thêm tên), 000132 (chạy tay) |
+
+Cách làm: ba trợ lý chạy song song trên worktree riêng, gom bằng cherry-pick. Dữ liệu
+thử còn lại ở CSDL local: `menus` id 16–25 của DMSG (`garage_id` 2) — menu nhiều cấp để
+thử menu điện thoại, xoá được.
+
+Chỗ tự quyết đã nói với anh (đổi được): đơn mua có thêm mục "Xoá đơn mua" + "Mở phiếu
+nhập"; phiếu thu / chi thêm "Tải Word"; "Mở hoá đơn" ở đơn hàng web + "Xuất XML HĐĐT"
+cần quyền sửa hoá đơn; đơn hàng web vẫn cho chọn "Hoàn hàng" khi chưa trừ tồn
+(controller chặn, giao diện không khoá).
 
 ## 2b. Đợt 30/11/2026 — sheet `tracking2` của file Tracking
 
@@ -133,9 +158,11 @@ trên form); hai ghi chú chờ khách — xem mục 5.
    Khi anh gửi ảnh / báo xong một bước: đo lại từ ngoài (`nslookup <tên> 8.8.8.8`,
    `curl`, `openssl s_client -connect eteksofts.vn:443 -servername <tên>`) trước khi
    bảo anh làm bước sau.
-2. **Đẩy đợt 26/11 + 30/11 lên máy chủ — CHƯA.** 7 migration `000123` → `000129` chạy
+2. **Đẩy đợt 26/11 + 30/11 + 10/12 lên máy chủ — CHƯA.** 9 migration `000123` → `000131` chạy
    TRƯỚC (đều chạy được khi code cũ còn chạy), rồi mới `git pull`. Thiếu `000125`,
-   `000127` hay `000129` mà đã đẩy code thì có màn lỗi thiếu cột.
+   `000127`, `000129` hay `000130` mà đã đẩy code thì có màn lỗi thiếu cột. Từ đợt 10/12
+   lệnh `git checkout` lấy thêm `core/Migrator.php core/Migration.php migrate.php` (để
+   `migrate.php` biết bỏ qua `000132`) — lệnh đủ ở `deploy/TEN-MIEN-ETEK-AI-VN.md` Bước 3.
    ~~Đẩy đợt 25/11 lên máy chủ~~ **XONG 25/11** (mục 3). Ghi lại cách làm: 8 migration `000114` → `000121` (đều chỉ thêm cột /
    thêm dòng / điền dữ liệu, chạy được khi code cũ còn chạy). Lệnh đúng thứ tự ở
    `deploy/CHUYEN-TEN-MIEN-ETEKSOFTS.md` Bước 2 (`git checkout origin/ban-giao-khach --
@@ -167,9 +194,9 @@ trên form); hai ghi chú chờ khách — xem mục 5.
 
 ## 5. Chờ khách trả lời — đừng tự đoán
 
-- File Tracking 25/11, dòng "Quản lý giá nhập": "chuyển tất cả danh sách chức năng theo
-  chiều ngang" — menu chức năng nằm ngang trên đầu trang, hay nút thao tác trong bảng
-  xếp ngang? Hai việc khác hẳn nhau.
+- ~~File Tracking 25/11, dòng "Quản lý giá nhập": "chuyển tất cả danh sách chức năng theo
+  chiều ngang"~~ → anh nói rõ 10/12: "chuyển hết icon thành hàng ngang cho đồng nhất" =
+  nút thao tác trong bảng. **Đã làm** (`fe39f4b`, mục 2c).
 - File Tracking 25/11, dòng "Thêm mới, sửa, xóa sản phẩm": "chưa đổi đường dẫn" — slug
   sản phẩm khi đổi tên, hay tên miền mới?
 - File Tracking 25/11: "dùng AI gì, bước tiếp theo có thêm AI không" — anh trả lời khách.
