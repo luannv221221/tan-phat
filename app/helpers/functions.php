@@ -1733,6 +1733,33 @@ function nut_them_nhanh($loai, $o, array $tuy = []){
 }
 
 /**
+ * Nút + THÊM KHÁCH NHANH cạnh ô chọn khách (anh nhắn 11/12/2026: "cho anh thêm
+ * nhanh phần khách hàng ở mục tạo đơn").
+ *
+ * Khác nut_them_nhanh(): khách cần họ tên + SĐT / email, và trùng SĐT thì mời
+ * chọn lại khách cũ — hộp do public/assets/js/them-khach-nhanh.js dựng, đường
+ * POST là admin/them-nhanh/khach (Themnhanh::khach).
+ *
+ * Không có quyền THÊM ở màn Khách hàng lẫn Đối tượng thì trả chuỗi rỗng: nút
+ * bấm vào chỉ để nhận câu "không có quyền" là nút thừa. Máy chủ vẫn tự kiểm.
+ *
+ *   <div class="input-group">
+ *       <select name="customer_id" class="form-control js-search">…</select>
+ *       <div class="input-group-append">{!! nut_them_khach('customer_id') !!}</div>
+ *   </div>
+ *   <script src="{{asset('public/assets/js/them-khach-nhanh.js')}}"></script>
+ *
+ * @param string $o name của ô chọn khách sẽ được điền
+ */
+function nut_them_khach($o){
+    if (route('admin/customers/add') === false && route('admin/partners/add') === false) return '';
+    return '<button type="button" class="btn btn-outline-secondary" title="Thêm khách mới"'
+         . ' data-them-khach="1" data-o="' . htmlspecialchars((string) $o, ENT_QUOTES, 'UTF-8') . '"'
+         . ' data-url="' . htmlspecialchars(_WEB_URL . '/admin/them-nhanh/khach', ENT_QUOTES, 'UTF-8') . '">'
+         . '<i class="fas fa-user-plus"></i></button>';
+}
+
+/**
  * Số điện thoại rút về dạng bấm gọi / mở Zalo được: chỉ còn chữ số, và
  * +84 / 84 đổi về 0.
  *

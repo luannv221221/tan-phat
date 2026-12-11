@@ -79,6 +79,58 @@ class Themnhanh extends Controller {
     }
 
     /**
+     * THÊM KHÁCH NGAY TRÊN MÀN TẠO ĐƠN — nút + cạnh ô Khách hàng (anh nhắn
+     * 11/12/2026: "cho anh thêm nhanh phần khách hàng ở mục tạo đơn").
+     *
+     * Cùng luật với màn CSKH › Khách hàng (Customers::docForm): họ tên, ít nhất
+     * SĐT hoặc email, SĐT / email đúng dạng, mã tự cấp KH-xxxx, ghi vào công ty
+     * đang làm việc ($_theoGara của PartnersModel).
+     *
+     * TRÙNG SỐ ĐIỆN THOẠI: không tạo, trả khách cũ về ('trung') để chọn lại —
+     * khách quen quay lại mà người đứng quầy không nhận ra là chuyện hằng ngày,
+     * tạo người thứ hai thì lịch sử xe / công nợ bị chia đôi. Vợ chồng dùng
+     * chung số thì gửi kèm xac_nhan_trung=1 để tạo hẳn hồ sơ mới.
+     *
+     * Trả {ok, c: id, n: "<mã> - <tên>"} — đúng dạng chữ của ô chọn khách.
+     */
+    public function khach(){
+        if (!$this->duocThem('customers') && !$this->duocThem('partners')){
+            $this->ra(['ok' => false, 'loi' => 'Bạn không có quyền thêm khách hàng']);
+        }
+        $f     = $this->__request->getFields();
+        $ten   = isset($f['ten'])   ? trim((string) $f['ten'])   : '';
+        $sdt   = isset($f['sdt'])   ? trim((string) $f['sdt'])   : '';
+        $email = isset($f['email']) ? trim((string) $f['email']) : '';
+
+        if ($ten === '')                   $this->ra(['ok' => false, 'loi' => 'Nhập họ tên khách']);
+        if ($sdt === '' && $email === '')  $this->ra(['ok' => false, 'loi' => 'Nhập số điện thoại hoặc email — cần ít nhất một cách liên lạc']);
+        if ($sdt !== '' && !is_phone($sdt)) $this->ra(['ok' => false, 'loi' => 'Số điện thoại không hợp lệ (di động 10 số hoặc cố định 11 số)']);
+        if ($email !== '' && !filter_var($email, FILTER_VALIDATE_EMAIL)) $this->ra(['ok' => false, 'loi' => 'Email không đúng định dạng']);
+
+        $kh = $this->model('PartnersModel');
+        if ($sdt !== '' && empty($f['xac_nhan_trung'])){
+            $cu = $kh->findByPhone($sdt);
+            if (!empty($cu)){
+                $this->ra(['ok' => false,
+                           'loi'   => 'Số ' . $sdt . ' đã là của khách "' . $cu['name'] . '".',
+                           'trung' => ['c' => (int) $cu['id'], 'n' => $cu['code'] . ' - ' . $cu['name']]]);
+            }
+        }
+
+        $ma = $kh->nextCode('KH-');
+        $id = $kh->add([
+            'code'   => $ma,
+            'name'   => $ten,
+            'phone'  => $sdt !== '' ? $sdt : null,
+            'email'  => $email !== '' ? $email : null,
+            'type'   => 'customer',
+            'status' => 1,
+        ]);
+        $this->ra(empty($id) ? ['ok' => false, 'loi' => 'Không thêm được khách — thử lại']
+                             : ['ok' => true, 'c' => (int) $id, 'n' => $ma . ' - ' . $ten]);
+    }
+
+    /**
      * Người đang đăng nhập có quyền THÊM ở màn $man không.
      *
      * Dùng lại đúng route('admin/<man>/add') mà menu và các nút trên màn hình

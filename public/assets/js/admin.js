@@ -244,6 +244,10 @@
         document.addEventListener('click', function (e) {
             if (!wrap.contains(e.target)) close();
         });
+        /* Chọn bằng mã (JS khác đặt select.value rồi bắn 'change', vd nút + thêm
+           khách) thì ô gõ phải hiện theo — không có dòng này ô vẫn trống dù
+           select đã chọn đúng. */
+        select.addEventListener('change', showSelected);
 
         showSelected();
     }

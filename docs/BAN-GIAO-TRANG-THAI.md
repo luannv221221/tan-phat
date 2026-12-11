@@ -1,4 +1,4 @@
-# Bàn giao — trạng thái ngày 10/12/2026
+# Bàn giao — trạng thái ngày 11/12/2026
 
 Viết để một phiên Claude khác nhận việc tiếp. Cách làm việc, kiến trúc và các quy
 tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này chỉ ghi **đang ở
@@ -10,7 +10,7 @@ tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này 
 |---|---|
 | Nhánh | `ban-giao-khach` = `origin/ban-giao-khach`, cây sạch |
 | Đợt cuối | 10/12/2026 — mẫu EMB anh gửi (mục 2c): thanh ô chọn trạng thái + menu Thao tác ở 11 màn chứng từ, thu tiền theo đơn bán, icon thao tác một hàng ngang, menu web điện thoại, tên miền `etek.ai.vn`. Trước đó 30/11 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
-| Test | **6105 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 10/12/2026 sau khi gộp đợt mẫu EMB + etek.ai.vn (mục 2c). Mốc trước: 5529 (30/11) |
+| Test | **6148 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 11/12/2026 sau khi thêm nút + thêm khách nhanh (mục 2c, dòng cuối). Mốc trước: 6105 (10/12), 5529 (30/11) |
 | Migration mới nhất | `000132` (`2026_12_10_000132_ten_mien_chinh_etek_ai_vn.php`) — **chạy tay**, chỉ sau khi `etek.ai.vn` có SSL (`migrate.php` trơn bỏ qua nó). Máy chủ đã chạy tới `000122`; **`000123` → `000131` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Cả 9 đều chỉ thêm cột cho phép NULL / có mặc định, thêm dòng, hoặc đổi chữ trong `modules` |
 
 Worktree cũ dọn được (đã merge hết vào `ban-giao-khach`): `.claude/worktrees/kind-mendel-d5ca2f`,
@@ -36,6 +36,8 @@ cũ"; "web khi click vào menu lỗi tùm lum, logo to ra, menu thò thụt".
 | `fe39f4b` | Nút thao tác cuối dòng **một hàng ngang** ở mọi danh sách (lớp `o-thao-tac`, 58 view). Test `NutThaoTacMotHangTest` | — |
 | `95d6750` | Menu web trang khách trên điện thoại: logo không phóng to, nút ✕ không trôi, menu con thụt vào, nằm trên nút Zalo / chat. Test `MenuDienThoaiTest` | — |
 | `017c9fd` | **Tên miền `etek.ai.vn`** (Tân Phát) + `<mã>.etek.ai.vn` (mọi công ty), tên cũ vẫn chạy. 000132 đổi tên chính — **chạy tay** sau SSL (`Migration::$chiChayTay`, `migrate.php chay 000132` / `rollback 000132`). Cách làm: `deploy/TEN-MIEN-ETEK-AI-VN.md` | 000131 (thêm tên), 000132 (chạy tay) |
+
+**11/12 — nút + thêm khách nhanh** (anh nhắn: "cho anh thêm nhanh phần khách hàng ở mục tạo đơn"). Nút cạnh ô khách ở 8 màn: Đơn bán, Hoá đơn bán, Bảo hành, Xe (thêm + sửa). Hộp nhỏ họ tên + SĐT (email tuỳ chọn), thêm xong chọn luôn khách, phần đi theo khách (giá nhóm khách, xe của khách) chạy như chọn tay. Cùng luật màn Khách hàng: mã tự cấp KH-xxxx, cần SĐT hoặc email. **Trùng SĐT không tạo** mà mời "Chọn khách này" hoặc "Vẫn tạo khách mới". Không có quyền thêm ở màn Khách hàng lẫn Đối tượng thì không vẽ nút, máy chủ cũng chặn. Đường POST `admin/them-nhanh/khach` (`Themnhanh::khach`), helper `nut_them_khach()`, JS `them-khach-nhanh.js`. Kèm sửa ô tìm `js-search`: đổi giá trị bằng JS thì ô gõ hiện theo. Test `ThemKhachNhanhTest`. Không đổi CSDL.
 
 Cách làm: ba trợ lý chạy song song trên worktree riêng, gom bằng cherry-pick. Dữ liệu
 thử còn lại ở CSDL local: `menus` id 16–25 của DMSG (`garage_id` 2) — menu nhiều cấp để

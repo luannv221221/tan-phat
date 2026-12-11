@@ -15,14 +15,18 @@
             <div class="form-row">
                 <div class="form-group col-md-6">
                     <label>Chủ xe <span class="text-muted small">(đối tượng khách)</span></label>
-                    <select name="partner_id" class="form-control js-search" data-placeholder="Gõ tên hoặc mã để tìm...">
-                        <option value="">— Chưa gán chủ / khách vãng lai —</option>
-                        @if (!empty($partners))
-                        @foreach ($partners as $p)
-                        <option value="{{$p['id']}}" {{(int)$v('partner_id')===(int)$p['id']?'selected':''}}>{{$p['code'].' - '.$p['name']}}</option>
-                        @endforeach
-                        @endif
-                    </select>
+                    <div class="input-group">
+                        <select name="partner_id" class="form-control js-search" data-placeholder="Gõ tên hoặc mã để tìm...">
+                            <option value="">— Chưa gán chủ / khách vãng lai —</option>
+                            @if (!empty($partners))
+                            @foreach ($partners as $p)
+                            <option value="{{$p['id']}}" {{(int)$v('partner_id')===(int)$p['id']?'selected':''}}>{{$p['code'].' - '.$p['name']}}</option>
+                            @endforeach
+                            @endif
+                        </select>
+                        <div class="input-group-append">{!! nut_them_khach('partner_id') !!}</div>
+                    </div>
+                    <script src="{{asset('public/assets/js/them-khach-nhanh.js')}}"></script>
                     {!! !empty($errors['partner_id'])?'<small class="text-danger">'.e($errors['partner_id']).'</small>':false !!}
                     <small class="form-text text-muted">Một khách có nhiều xe — chọn cùng một khách cho các xe của họ.</small>
                 </div>

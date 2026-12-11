@@ -482,6 +482,10 @@ Route::group('admin', function(){
       Mot duong dung chung; controller tu kiem quyen THEM o dung man danh muc
       tuong ung, nen nut nay khong thanh duong vong qua phan quyen. */
    Route::post("them-nhanh/danh-muc", "admin/themnhanh/danhMuc");
+   /* THEM NHANH KHACH ngay tren man tao don (anh nhan 11/12/2026). Khach can ho
+      ten + SDT nen khong dung chung hop "chi co ten" cua danh muc. Controller
+      kiem quyen THEM o man Khach hang / Doi tuong. */
+   Route::post("them-nhanh/khach", "admin/themnhanh/khach");
 
    /* ĐỔI MẬT KHẨU của chính tài khoản đang đăng nhập (khách nhắn 11/11/2026:
       "thiếu đổi password em nhé").

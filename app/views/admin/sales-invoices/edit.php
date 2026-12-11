@@ -279,12 +279,16 @@ $coThaoTac = (bool) array_filter($mucThaoTac, function($m){ return !empty($m) &&
             <div class="form-row" data-xe-khach="customer_id" data-url="<?php echo _WEB_URL; ?>/admin/vehicles">
                 <div class="form-group col-md-4">
                     <label>Khách hàng</label>
-                    <select name="customer_id" class="form-control js-search" data-placeholder="Gõ tên hoặc mã để tìm...">
-                        <option value="">— Chọn / vãng lai —</option>
-                        @foreach ($partners as $pn)
-                        <option value="{{$pn['id']}}" {{$sel('customer_id')==$pn['id']?'selected':''}}>{{$pn['code'].' - '.$pn['name']}}</option>
-                        @endforeach
-                    </select>
+                    <div class="input-group">
+                        <select name="customer_id" class="form-control js-search" data-placeholder="Gõ tên hoặc mã để tìm...">
+                            <option value="">— Chọn / vãng lai —</option>
+                            @foreach ($partners as $pn)
+                            <option value="{{$pn['id']}}" {{$sel('customer_id')==$pn['id']?'selected':''}}>{{$pn['code'].' - '.$pn['name']}}</option>
+                            @endforeach
+                        </select>
+                        <div class="input-group-append">{!! nut_them_khach('customer_id') !!}</div>
+                    </div>
+                    <script src="{{asset('public/assets/js/them-khach-nhanh.js')}}"></script>
                 </div>
 
                 <?php /* XE CỦA PHIẾU — xem chú thích ở add.php */ ?>

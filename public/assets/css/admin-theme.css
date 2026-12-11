@@ -476,6 +476,10 @@ select.form-control { padding-right: 32px; }
 
 /* ---------- Ô chọn có tìm kiếm (js-search) ---------- */
 .ss { position: relative; }
+/* Ô tìm nằm trong input-group cạnh nút + (thêm khách nhanh, 11/12/2026):
+   giãn hết chỗ còn lại như .form-control, góc phải vuông để dính liền nút. */
+.input-group > .ss { flex: 1 1 auto; width: 1%; min-width: 0; }
+.input-group > .ss:not(:last-child) .ss__input { border-top-right-radius: 0; border-bottom-right-radius: 0; }
 
 /* Giữ <select> thật trong DOM để form submit và JS cũ không đổi, chỉ giấu đi.
    Không dùng display:none để trình duyệt vẫn báo lỗi "required" đúng chỗ. */
