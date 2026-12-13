@@ -1,4 +1,4 @@
-# Bàn giao — trạng thái ngày 11/12/2026
+# Bàn giao — trạng thái ngày 13/12/2026
 
 Viết để một phiên Claude khác nhận việc tiếp. Cách làm việc, kiến trúc và các quy
 tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này chỉ ghi **đang ở
@@ -10,7 +10,7 @@ tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này 
 |---|---|
 | Nhánh | `ban-giao-khach` = `origin/ban-giao-khach`, cây sạch |
 | Đợt cuối | 10/12/2026 — mẫu EMB anh gửi (mục 2c): thanh ô chọn trạng thái + menu Thao tác ở 11 màn chứng từ, thu tiền theo đơn bán, icon thao tác một hàng ngang, menu web điện thoại, tên miền `etek.ai.vn`. Trước đó 30/11 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
-| Test | **6148 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 11/12/2026 sau khi thêm nút + thêm khách nhanh (mục 2c, dòng cuối). Mốc trước: 6105 (10/12), 5529 (30/11) |
+| Test | **6176 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 13/12/2026 sau đợt rà điện thoại (mục 2c, dòng cuối). Mốc trước: 6148 (11/12), 6105 (10/12), 5529 (30/11) |
 | Migration mới nhất | `000132` (`2026_12_10_000132_ten_mien_chinh_etek_ai_vn.php`) — **chạy tay**, chỉ sau khi `etek.ai.vn` có SSL (`migrate.php` trơn bỏ qua nó). Máy chủ đã chạy tới `000122`; **`000123` → `000131` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Cả 9 đều chỉ thêm cột cho phép NULL / có mặc định, thêm dòng, hoặc đổi chữ trong `modules` |
 
 Worktree cũ dọn được (đã merge hết vào `ban-giao-khach`): `.claude/worktrees/kind-mendel-d5ca2f`,
@@ -38,6 +38,17 @@ cũ"; "web khi click vào menu lỗi tùm lum, logo to ra, menu thò thụt".
 | `017c9fd` | **Tên miền `etek.ai.vn`** (Tân Phát) + `<mã>.etek.ai.vn` (mọi công ty), tên cũ vẫn chạy. 000132 đổi tên chính — **chạy tay** sau SSL (`Migration::$chiChayTay`, `migrate.php chay 000132` / `rollback 000132`). Cách làm: `deploy/TEN-MIEN-ETEK-AI-VN.md` | 000131 (thêm tên), 000132 (chạy tay) |
 
 **11/12 — nút + thêm khách nhanh** (anh nhắn: "cho anh thêm nhanh phần khách hàng ở mục tạo đơn"). Nút cạnh ô khách ở 8 màn: Đơn bán, Hoá đơn bán, Bảo hành, Xe (thêm + sửa). Hộp nhỏ họ tên + SĐT (email tuỳ chọn), thêm xong chọn luôn khách, phần đi theo khách (giá nhóm khách, xe của khách) chạy như chọn tay. Cùng luật màn Khách hàng: mã tự cấp KH-xxxx, cần SĐT hoặc email. **Trùng SĐT không tạo** mà mời "Chọn khách này" hoặc "Vẫn tạo khách mới". Không có quyền thêm ở màn Khách hàng lẫn Đối tượng thì không vẽ nút, máy chủ cũng chặn. Đường POST `admin/them-nhanh/khach` (`Themnhanh::khach`), helper `nut_them_khach()`, JS `them-khach-nhanh.js`. Kèm sửa ô tìm `js-search`: đổi giá trị bằng JS thì ô gõ hiện theo. Test `ThemKhachNhanhTest`. Không đổi CSDL.
+
+**13/12 — rà lại màn điện thoại** (anh nhắn: "check lại responsive màn mobile nhé cẩn thận cho anh"). Quét tự động 111 màn (60 danh sách + 51 thêm/sửa) ở khổ 375px: không màn nào tràn ngang. Lỗi chỉ lộ ra khi đi một vòng thật trên gara mẫu Sài Gòn (lập đơn → chốt → thu tiền → xuất kho). Đã sửa 8 chỗ:
+(1) Ô chọn trạng thái phình theo mục bị khoá dài nhất ("Nháp — Đơn đã có phiếu xuất / phiếu thu"), kéo cả trang lệch ngang. Dính cả 11 màn chứng từ, nay giới hạn 12rem.
+(2) Ô giá trong bảng dòng hàng chỉ còn 50px (gõ 170000 thấy "170("). Nay tối thiểu 120px ở Đơn bán, Hoá đơn bán, Đơn mua, Phiếu nhập.
+(3) Bảng Hoá đơn bán thiếu lớp `bang-dong-hang` nên ô chọn hàng / dịch vụ còn 62px.
+(4) Hoá đơn bán và Đơn mua: tổng tiền nằm trong `<tfoot>`, khuất khỏi vùng nhìn thấy. Nay có khối `tong-man-hep` dưới bảng; Đơn mua thêm các id `*-hep` do `tinhLai()` ghi.
+(5) Ô Vị trí kho ở phiếu nhập còn 44px (chỉ thấy mũi tên). Nay 150px.
+(6) Ô khai `form-group ... mb-0` xếp dọc trên điện thoại thì dính sát nhau. Nay cách 1rem.
+(7) Danh sách gợi ý `js-search` cắt tên hàng. Nay rộng tới 320px, trên điện thoại tên xuống tối đa 2 dòng.
+(8) Khối "Chứng từ liên quan" của Đơn bán: 3 bảng nhỏ rộng hơn khung. Nay có lớp `bang-lien-quan` (lề ô 6px), cột ngày ẩn trên điện thoại và hiện dưới mã phiếu. Hai thẻ chỉ đứng cạnh nhau từ 1200px (`col-xl-6`); ở 992–1199px mỗi thẻ chỉ còn ~360px.
+CSS ở `admin-theme.css` mục 22. Test `DienThoaiChungTuTest` (27 đỏ trước khi sửa). `ChuyenBaoGiaVaMobileTest` trước lấy khối 767.98px **cuối file**, nay neo vào quy tắc 16px của mục 18: thêm khối điện thoại mới ở cuối không còn làm nó đỏ oan. Không đổi CSDL.
 
 Cách làm: ba trợ lý chạy song song trên worktree riêng, gom bằng cherry-pick. Dữ liệu
 thử còn lại ở CSDL local: `menus` id 16–25 của DMSG (`garage_id` 2) — menu nhiều cấp để

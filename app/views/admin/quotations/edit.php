@@ -442,8 +442,11 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
     <span class="mr-3"><i class="fas fa-link mr-1"></i>Chứng từ liên quan</span>
     <span class="flex-fill border-top"></span>
 </div>
+<?php /* col-xl-6, không phải col-lg-6 (rà điện thoại 13/12/2026): ở 992–1199px (iPad nằm
+         ngang, laptop nhỏ) trừ menu trái thì mỗi thẻ chỉ còn ~360px — hẹp như điện
+         thoại, bảng bên trong bị cắt cột "Còn" / "Số tiền". Dưới 1200px xếp dọc. */ ?>
 <div class="row">
-    <div class="col-lg-6 d-flex">
+    <div class="col-xl-6 d-flex">
         <div class="card card-outline card-info w-100 d-flex flex-column">
             <div class="card-body pb-2">
                 <div class="d-flex align-items-center">
@@ -463,7 +466,7 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
             </div>
             <?php if ($coHangKho): ?>
             <div class="table-responsive">
-                <table class="table table-sm mb-0">
+                <table class="table table-sm mb-0 bang-lien-quan">
                     <thead class="thead-light"><tr>
                         <th>Hàng hoá</th><th class="text-right">Đặt</th><th class="text-right">Đã xuất</th>
                         <?php if ($coNhap): ?>
@@ -498,8 +501,8 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
                 <div class="small text-muted py-2">Chưa có phiếu xuất nào theo đơn này.</div>
                 <?php else: ?>
                 <div class="table-responsive">
-                    <table class="table table-sm mb-0 mt-1 small text-nowrap">
-                        <thead class="thead-light"><tr><th>Mã phiếu</th><th>Ngày xuất</th><th class="text-right">SL</th><th>Trạng thái</th></tr></thead>
+                    <table class="table table-sm mb-0 mt-1 small text-nowrap bang-lien-quan">
+                        <thead class="thead-light"><tr><th>Mã phiếu</th><th class="d-none d-sm-table-cell">Ngày xuất</th><th class="text-right">SL</th><th>Trạng thái</th></tr></thead>
                         <tbody>
                         <?php foreach ($dsPx as $px): ?>
                         <?php $urlPx = route('admin/goods-issues/edit/' . (int) $px['id']); ?>
@@ -510,14 +513,15 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
                                 <?php else: ?>
                                 <?php echo e($px['issue_no']); ?>
                                 <?php endif; ?>
+                                <div class="d-sm-none small text-muted"><?php echo e(date('d/m/Y', strtotime($px['issue_date']))); ?></div>
                             </td>
-                            <td><?php echo e(date('d/m/Y', strtotime($px['issue_date']))); ?></td>
+                            <td class="d-none d-sm-table-cell"><?php echo e(date('d/m/Y', strtotime($px['issue_date']))); ?></td>
                             <td class="text-right"><?php echo e(GoodsIssuesModel::slGon($px['sl'])); ?></td>
                             <td><span class="badge badge-<?php echo (int) $px['status'] === 1 ? 'success' : 'secondary'; ?>"><?php echo (int) $px['status'] === 1 ? 'Đã ghi sổ' : 'Nháp'; ?></span></td>
                         </tr>
                         <?php endforeach; ?>
                         </tbody>
-                        <tfoot><tr><th colspan="2">Tổng đã xuất</th><th class="text-right text-success"><?php echo e(GoodsIssuesModel::slGon($tongDaXuatPhieu)); ?></th><th></th></tr></tfoot>
+                        <tfoot><tr><th>Tổng đã xuất</th><th class="d-none d-sm-table-cell"></th><th class="text-right text-success"><?php echo e(GoodsIssuesModel::slGon($tongDaXuatPhieu)); ?></th><th></th></tr></tfoot>
                     </table>
                 </div>
                 <?php endif; ?>
@@ -533,7 +537,7 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
         </div>
     </div>
 
-    <div class="col-lg-6 d-flex">
+    <div class="col-xl-6 d-flex">
         <div class="card card-outline card-success w-100 d-flex flex-column">
             <div class="card-body pb-2">
                 <div class="d-flex align-items-center">
@@ -561,8 +565,8 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
                 <div class="small text-muted py-2">Chưa có phiếu thu nào theo đơn này.</div>
                 <?php else: ?>
                 <div class="table-responsive">
-                    <table class="table table-sm mb-0 mt-1 small text-nowrap">
-                        <thead class="thead-light"><tr><th>Mã phiếu</th><th>Ngày thu</th><th>Hình thức</th><th class="text-right">Số tiền</th></tr></thead>
+                    <table class="table table-sm mb-0 mt-1 small text-nowrap bang-lien-quan">
+                        <thead class="thead-light"><tr><th>Mã phiếu</th><th class="d-none d-sm-table-cell">Ngày thu</th><th>Hình thức</th><th class="text-right">Số tiền</th></tr></thead>
                         <tbody>
                         <?php foreach ($dsPt as $pt): ?>
                         <?php $urlPt = route('admin/phieu-thu/edit/' . (int) $pt['id']); $huyPt = (int) $pt['status'] !== 1; ?>
@@ -576,14 +580,15 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
                                 <?php if ($huyPt): ?>
                                 <span class="badge badge-secondary">Đã huỷ</span>
                                 <?php endif; ?>
+                                <div class="d-sm-none small text-muted"><?php echo e(date('d/m/Y', strtotime($pt['voucher_date']))); ?></div>
                             </td>
-                            <td><?php echo e(date('d/m/Y', strtotime($pt['voucher_date']))); ?></td>
+                            <td class="d-none d-sm-table-cell"><?php echo e(date('d/m/Y', strtotime($pt['voucher_date']))); ?></td>
                             <td><?php echo e(AccVouchersModel::hinhThuc($pt)); ?></td>
                             <td class="text-right"><?php echo $huyPt ? '<del>' . number_format((float) $pt['amount'], 0, ',', '.') . '</del>' : number_format((float) $pt['amount'], 0, ',', '.'); ?></td>
                         </tr>
                         <?php endforeach; ?>
                         </tbody>
-                        <tfoot><tr><th colspan="3">Tổng đã thu</th><th class="text-right text-success"><?php echo number_format($daThuTien, 0, ',', '.'); ?></th></tr></tfoot>
+                        <tfoot><tr><th>Tổng đã thu</th><th class="d-none d-sm-table-cell"></th><th></th><th class="text-right text-success"><?php echo number_format($daThuTien, 0, ',', '.'); ?></th></tr></tfoot>
                     </table>
                 </div>
                 <?php endif; ?>

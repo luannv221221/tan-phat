@@ -136,8 +136,14 @@ $css = $cssKhongComment($goc . 'public/assets/css/admin-theme.css');
 ok(substr_count($css, '@media (max-width: 767.98px)') >= 2,
    'Co khoi @media cho man hinh dien thoai');
 
-/* Lay rieng khoi mobile CUOI CUNG (khoi vua them) de kiem noi dung. */
-$viKhoi = strrpos($css, '@media (max-width: 767.98px)');
+/* Lay khoi mobile cua muc 18 (o nhap 16px...) tro xuong de kiem noi dung.
+   Truoc 13/12/2026 lay khoi 767.98px CUOI CUNG trong file: them khoi dien thoai
+   moi o cuoi (muc 22 — DienThoaiChungTuTest) la 7 dong o day do oan. Nay neo
+   vao quy tac 16px cua khung soan thao — chi muc 18 co. */
+$viKhoi = false;
+if (preg_match('~\.soan-thao__khung[^{]*\{[^}]*font-size:\s*16px~', $css, $m16, PREG_OFFSET_CAPTURE)) {
+    $viKhoi = strrpos(substr($css, 0, $m16[0][1]), '@media (max-width: 767.98px)');
+}
 $khoi   = $viKhoi !== false ? substr($css, $viKhoi) : '';
 
 ok(preg_match('~\.form-control[^{]*\{[^}]*font-size:\s*16px~s', $khoi) === 1,

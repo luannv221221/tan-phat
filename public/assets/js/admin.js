@@ -178,9 +178,11 @@
             var le   = 8;  // chừa mép màn hình, không dán sát viền
 
             /* Trên điện thoại, cột tên hàng hoá hẹp hơn tên hàng -> danh sách
-               rộng bằng ô nhập thì tên nào cũng "…". Nới tới 260px (hoặc hết
-               bề ngang màn hình nếu màn còn hẹp hơn thế). */
-            var rong = Math.max(r.width, Math.min(260, leVw - le * 2));
+               rộng bằng ô nhập thì tên nào cũng "…". Nới tới 320px (hoặc hết
+               bề ngang màn hình nếu màn còn hẹp hơn thế). 260px vẫn cắt tên có
+               ảnh kèm (rà điện thoại 13/12/2026); màn hẹp còn cho tên xuống 2 dòng
+               (admin-theme.css mục 22). */
+            var rong = Math.max(r.width, Math.min(320, leVw - le * 2));
             var trai = Math.min(r.left, leVw - rong - le);
             if (trai < le) trai = le;
 

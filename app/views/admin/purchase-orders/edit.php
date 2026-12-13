@@ -307,6 +307,13 @@ foreach ($mucThaoTac as $mucTT) if (!empty($mucTT) && empty($mucTT['chia'])) $co
                 </tr></tfoot>
             </table>
         </div>
+        <?php /* TỔNG TRÊN MÀN HẸP (13/12/2026): <tfoot> nằm ngoài vùng nhìn thấy trên điện
+                 thoại — khối này ở ngoài khung cuộn, CSS bật / tắt. tinhLai() ghi cả vào đây. */ ?>
+        <div class="card-body py-2 tong-man-hep">
+            <div><span>Cộng chưa thuế</span><span><span id="tong-truoc-thue-hep">0</span> đ</span></div>
+            <div><span>Thuế GTGT<span id="nhan-vat-hep"></span></span><span><span id="tien-thue-hep">0</span> đ</span></div>
+            <div class="tong-man-hep__cuoi"><span>Tổng cộng</span><span><span id="tong-tien-hep">0</span> đ</span></div>
+        </div>
     </div>
 
     <?php if (!$khoaHet): ?>
@@ -438,6 +445,14 @@ foreach ($mucThaoTac as $mucTT) if (!empty($mucTT) && empty($mucTT['chia'])) $co
         if (oNhan)  oNhan.textContent  = muc.length === 1 ? ' (' + muc[0] + '%)'
                                        : (muc.length > 1 ? ' (nhiều mức)' : '');
         oTong.textContent = (t + thue).toLocaleString('vi-VN');
+        /* Khối tổng màn hẹp (ngoài khung cuộn) — chép đúng số vừa tính */
+        var oTongHep = document.getElementById('tong-tien-hep');
+        if (oTongHep){
+            oTongHep.textContent = oTong.textContent;
+            document.getElementById('tong-truoc-thue-hep').textContent = oTruoc ? oTruoc.textContent : '0';
+            document.getElementById('tien-thue-hep').textContent       = oThue ? oThue.textContent : '0';
+            document.getElementById('nhan-vat-hep').textContent        = oNhan ? oNhan.textContent : '';
+        }
     }
 
     /* ĐỔI VAT MẶC ĐỊNH: dòng nào mặt hàng CHƯA khai VAT nhập (hoặc chưa chọn

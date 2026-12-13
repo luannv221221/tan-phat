@@ -1324,3 +1324,69 @@ details.dang-co > ul > li { line-height: 1.6; }
     .thanh-truot-tren,
     .goi-y-truot { display: none !important; }
 }
+
+/* ==========================================================================
+   22. ĐIỆN THOẠI — RÀ LẠI MÀN CHỨNG TỪ 13/12/2026
+   --------------------------------------------------------------------------
+   Anh nhắn: "check lại responsive màn mobile nhé cẩn thận cho anh". Quét tự
+   động 111 màn ở khổ 375px không màn nào tràn ngang — các lỗi dưới đây chỉ lộ
+   ra khi đi một vòng thật: lập đơn → chốt → thu tiền → xuất kho.
+   Chốt: tests/DienThoaiChungTuTest.php.
+   ========================================================================== */
+
+/* Ô chọn trạng thái (o_chon_trang_thai) tự rộng theo mục DÀI NHẤT trong danh
+   sách. Đơn đã có phiếu thu thì các mục bị khoá kèm lý do — "Nháp — Đơn đã có
+   phiếu xuất / phiếu thu" — ô rộng 349px, kéo CẢ TRANG điện thoại lệch ngang
+   13px; 11 màn chứng từ dùng chung helper nên cùng dính. Ô chỉ cần đủ cho mục
+   ĐANG chọn (nhãn dài nhất cỡ "Còn hiệu lực"); danh sách thả xuống của trình
+   duyệt vẫn hiện đủ chữ lý do. */
+.js-chon-trang-thai { max-width: 12rem; text-overflow: ellipsis; }
+
+/* Ô Vị trí kho trên phiếu nhập đứng chung ô với Ghi chú trong một .d-flex, cả
+   hai rộng 100% nên ô chọn bị bóp còn 44px (điện thoại) / 80px (máy tính) — chỉ
+   thấy cái mũi tên, không biết đang chọn kệ nào. */
+.loc-sel { flex: 0 0 150px; min-width: 150px; }
+.loc-sel + input { min-width: 110px; }
+
+@media (max-width: 767.98px) {
+    /* Ô giá trong bảng dòng hàng (bảng 1000px, trượt ngang): cột Số lượng có
+       thêm nút −/+ nên phình, cột Đơn giá bị bóp còn 78px, ô bên trong 50px —
+       gõ 170000 chỉ thấy "170(". Đơn bán, Hoá đơn bán, Đơn mua, Phiếu nhập. */
+    .bang-dong-hang input[name$="price[]"],
+    .bang-dong-mua input[name="price[]"],
+    .bang-dong-kho input[name="line_cost[]"] { min-width: 120px; }
+
+    /* Đơn mua: tổng tiền trong <tfoot> nằm ngoài vùng nhìn thấy — dùng khối
+       .tong-man-hep như Đơn bán / Hoá đơn bán / Phiếu nhập. */
+    .bang-dong-mua > tfoot { display: none; }
+
+    /* Ô khai "form-group col-md-x mb-0": trên máy tính đứng ngang ở hàng cuối
+       nên bỏ lề dưới là đúng; điện thoại xếp dọc thì ô sau dính sát ô trước
+       (dòng gợi ý dưới "Biển số xe" chạm nhãn "Số km vào"). !important để
+       thắng .mb-0 của Bootstrap. */
+    .form-row > .form-group.mb-0:not(:last-child) { margin-bottom: 1rem !important; }
+
+    /* Danh sách gợi ý (js-search): tên dài cho xuống tối đa 2 dòng thay vì
+       "Bugi Iridium NGK (…" — hai món cùng tên đầu phải phân biệt được. */
+    .ss__txt {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+    }
+}
+
+/* Khối "Chứng từ liên quan" của Đơn bán: ba bảng nhỏ (hàng theo đơn, lịch sử
+   xuất, lịch sử thu) rộng hơn khung 30–60px vì lề ô bảng chung 14px — cột "Còn"
+   khuất, "Tổng đã thu" không thấy số. Lề 6px, tiêu đề cột được xuống dòng, cột
+   số co sát nội dung để tên hàng rộng ra. MỌI khổ màn chứ không riêng điện
+   thoại: thẻ chứa các bảng này hẹp cả ở máy tính (hai thẻ đứng cạnh nhau).
+   Riêng cột ngày chỉ ẩn trên điện thoại (d-none d-sm-table-cell) — ngày hiện
+   dưới mã phiếu. */
+.table.bang-lien-quan thead th,
+.table.bang-lien-quan tbody td,
+.table.bang-lien-quan tfoot th { padding-left: 6px; padding-right: 6px; }
+.table.bang-lien-quan thead th { white-space: normal; vertical-align: bottom; }
+.table.bang-lien-quan th.text-right,
+.table.bang-lien-quan td.text-right { width: 1%; }
+.table.bang-lien-quan td.text-right { white-space: nowrap; }

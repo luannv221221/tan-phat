@@ -192,7 +192,7 @@ $tabs = [
                 </button>
             </div>
             <div class="card-body table-responsive p-0">
-                <table class="table table-sm mb-0">
+                <table class="table table-sm mb-0 bang-dong-hang">
                     <thead><tr>
                         <?php /* Cột "VAT %" (25/11/2026) đứng SAU "Thành tiền" (tiền chưa
                                  thuế); các hàng tổng trải 3 ô cuối thay vì 2. */ ?>
@@ -229,6 +229,17 @@ $tabs = [
                             <th colspan="3"></th></tr>
                     </tfoot>
                 </table>
+            </div>
+            <?php /* TỔNG TRÊN MÀN HẸP (13/12/2026) — như Đơn bán: <tfoot> chạy theo lưới cột nên
+                     trên điện thoại nhãn tổng nằm ngoài vùng 333px nhìn thấy, dưới bảng chỉ còn
+                     mấy dòng trống. Khối này ở NGOÀI khung cuộn, CSS bật / tắt (admin-theme.css
+                     mục 17). Cùng class .js-* nên recompute() ghi luôn, không phải nguồn số thứ hai. */ ?>
+            <div class="card-body py-2 tong-man-hep">
+                <div><span>Tiền hàng hoá</span><span><span class="js-tong-hang">0</span> ₫</span></div>
+                <div><span>Tiền dịch vụ</span><span><span class="js-tong-dichvu">0</span> ₫</span></div>
+                <div><span>Cộng chưa thuế</span><span><span class="js-sub-total">0</span> ₫</span></div>
+                <div><span>Thuế GTGT</span><span><span class="js-tax-total">0</span> ₫</span></div>
+                <div class="tong-man-hep__cuoi"><span>Tổng thanh toán</span><span class="text-danger"><span class="js-grand-total">0</span> ₫</span></div>
             </div>
         </div>
         <?php endforeach; ?>
