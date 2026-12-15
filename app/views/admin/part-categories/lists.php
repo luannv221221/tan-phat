@@ -30,7 +30,7 @@
                 <tr>
                     <th style="width:60px" class="text-center">STT</th>
                     <th style="width:80px" class="text-center">Ảnh</th>
-                    <th>Tên danh mục</th>
+                    <th>Tên nhóm hàng</th>
                     <th style="width:22%">Slug</th>
                     <th style="width:80px" class="text-center">Thứ tự</th>
                     <th style="width:120px" class="text-center">Trạng thái</th>
@@ -66,10 +66,10 @@
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$item['id']}}" class="btn btn-warning btn-sm" title="Sửa"><i class="fas fa-edit"></i></a>
                         @endif
                         @if (route('admin/'.$routeBase.'/delete/'.$item['id']))
-                        <a onclick="return confirm('Bạn có chắc chắn muốn xoá danh mục này?')" href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" class="btn btn-danger btn-sm" title="Xoá"><i class="fas fa-trash"></i></a>
+                        <a onclick="return confirm('Bạn có chắc chắn muốn xoá nhóm hàng này?')" href="{{_WEB_URL.'/admin/'.$routeBase.'/delete/'.$item['id']}}" class="btn btn-danger btn-sm" title="Xoá"><i class="fas fa-trash"></i></a>
                         @endif
                         @else
-                        <span class="text-muted" title="Danh mục của kho tổng — chỉ Tân Phát sửa được">—</span>
+                        <span class="text-muted" title="Nhóm hàng của kho tổng — chỉ Tân Phát sửa được">—</span>
                         @endif
                     </td>
                 </tr>

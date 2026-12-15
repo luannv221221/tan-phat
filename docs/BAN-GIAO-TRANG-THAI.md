@@ -9,9 +9,9 @@ tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này 
 | | |
 |---|---|
 | Nhánh | `ban-giao-khach` = `origin/ban-giao-khach`, cây sạch |
-| Đợt cuối | 10/12/2026 — mẫu EMB anh gửi (mục 2c): thanh ô chọn trạng thái + menu Thao tác ở 11 màn chứng từ, thu tiền theo đơn bán, icon thao tác một hàng ngang, menu web điện thoại, tên miền `etek.ai.vn`. Trước đó 30/11 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
-| Test | **6176 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 13/12/2026 sau đợt rà điện thoại (mục 2c, dòng cuối). Mốc trước: 6148 (11/12), 6105 (10/12), 5529 (30/11) |
-| Migration mới nhất | `000132` (`2026_12_10_000132_ten_mien_chinh_etek_ai_vn.php`) — **chạy tay**, chỉ sau khi `etek.ai.vn` có SSL (`migrate.php` trơn bỏ qua nó). Máy chủ đã chạy tới `000122`; **`000123` → `000131` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Cả 9 đều chỉ thêm cột cho phép NULL / có mặc định, thêm dòng, hoặc đổi chữ trong `modules` |
+| Đợt cuối | 15/12/2026 — đổi tên 2 mục menu Hàng hoá theo anh chốt: "Danh mục hàng hoá" → **"Nhóm hàng hoá"**, "Danh mục của công ty" → **"Hàng công ty kinh doanh"** (khách nhầm hai màn vì cùng chữ "Danh mục"; đổi cả tiêu đề, thông báo, ô "Nhóm hàng" ở form hàng hoá; migration `000133`; chốt `TenNhomHangVaHangCongTyTest`). Thêm `AGENTS.md` cho Codex. Trước đó 10/12/2026 — mẫu EMB anh gửi (mục 2c): thanh ô chọn trạng thái + menu Thao tác ở 11 màn chứng từ, thu tiền theo đơn bán, icon thao tác một hàng ngang, menu web điện thoại, tên miền `etek.ai.vn`. Trước đó 30/11 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
+| Test | **6196 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 15/12/2026 sau đợt đổi tên 2 mục menu Hàng hoá. Mốc trước: 6176 (13/12), 6148 (11/12), 6105 (10/12), 5529 (30/11) |
+| Migration mới nhất | `000133` (`2026_12_15_000133_ten_nhom_hang_va_hang_cong_ty.php`) — chỉ đổi tên 2 mục menu trong `modules`, chạy trước hay sau khi đẩy code đều được. `000132` (`2026_12_10_000132_ten_mien_chinh_etek_ai_vn.php`) — **chạy tay**, chỉ sau khi `etek.ai.vn` có SSL (`migrate.php` trơn bỏ qua nó). Máy chủ đã chạy tới `000122`; **`000123` → `000131` + `000133` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Cả 9 đều chỉ thêm cột cho phép NULL / có mặc định, thêm dòng, hoặc đổi chữ trong `modules` |
 
 Worktree cũ dọn được (đã merge hết vào `ban-giao-khach`): `.claude/worktrees/kind-mendel-d5ca2f`,
 `competent-herschel-09e8e5`, `sua-loi-khach-2511`, `agent-ab2024cf2229f66b0`,
@@ -171,7 +171,8 @@ trên form); hai ghi chú chờ khách — xem mục 5.
    Khi anh gửi ảnh / báo xong một bước: đo lại từ ngoài (`nslookup <tên> 8.8.8.8`,
    `curl`, `openssl s_client -connect eteksofts.vn:443 -servername <tên>`) trước khi
    bảo anh làm bước sau.
-2. **Đẩy đợt 26/11 + 30/11 + 10/12 lên máy chủ — CHƯA.** 9 migration `000123` → `000131` chạy
+2. **Đẩy đợt 26/11 + 30/11 + 10/12 + 15/12 lên máy chủ — CHƯA.** 9 migration `000123` → `000131`
+   (+ `000133` của đợt 15/12, chỉ đổi tên 2 mục menu, chạy trước hay sau đều được) chạy
    TRƯỚC (đều chạy được khi code cũ còn chạy), rồi mới `git pull`. Thiếu `000125`,
    `000127`, `000129` hay `000130` mà đã đẩy code thì có màn lỗi thiếu cột. Từ đợt 10/12
    lệnh `git checkout` lấy thêm `core/Migrator.php core/Migration.php migrate.php` (để
@@ -219,13 +220,15 @@ trên form); hai ghi chú chờ khách — xem mục 5.
 - "Đo đạc thông minh" trong tài liệu khách 05/11 là gì.
 - Lỗi nhóm tài khoản (chưa tái hiện được).
 - "Khách đăng ký tài khoản chưa chạy" có cùng gốc với lỗi đơn web (migration 000099) không.
-- **Đổi tên 2 mục trên menu Hàng hoá**. Tháng 12 khách hỏi "danh mục của công ty và danh mục
-  hàng hoá khác nhau thế nào", rồi hiểu nhầm đó là nơi tự gom hàng đã báo giá. Thật ra:
-  - "Danh mục của công ty" (`garage-catalog`) là bảng giá riêng của công ty: hàng chọn từ
-    kho tổng cộng với hàng tự thêm. Nút "Công ty" trên màn đơn bán lấy hàng từ đây.
-  - "Danh mục hàng hoá" (`part-categories`) chỉ là cây nhóm phân loại.
-  Đề xuất chỉ đổi chữ trên giao diện, thành "Bảng giá công ty" và "Nhóm hàng hoá". Chờ anh
-  chốt, chưa làm.
+- **Ba mẫu Excel khách gửi 15/12/2026** (Ô tô Hồng Đức; file nằm ở máy anh, có tên + SĐT
+  khách thật nên **đừng** đưa vào repo, repo đang công khai). Ba bước của một ca sửa xe bảo hiểm:
+  - **Báo giá sửa chữa**: khách yêu cầu xuất **Excel** (mình đang có PDF + Word).
+  - **Lệnh sửa chữa** (file tên "Mẫu lệch"): cùng số, cùng việc với báo giá nhưng không có giá, để
+    giao xưởng.
+  - **Quyết toán sửa chữa**: số chứng từ khác, giá sau khi bảo hiểm duyệt, thêm dòng "Giảm
+    giá 10%" và "Khấu trừ" (số âm), VAT 8%.
+  Chưa làm cái nào. Chờ anh chốt làm phần nào trước; Quyết toán còn phải hỏi khách "Khấu trừ"
+  là gì và cách đánh số.
 - **Menu gọn của kho tổng** (16/10) vẫn là bản thử, anh chưa chốt. Anh bảo "về như
   cũ" thì đổi `_KHO_TONG_MENU_GON` thành `false` trong `config.php` rồi chạy lại test;
   ghi chú ở `docs/thu-nghiem-menu-gon-kho-tong.md`.

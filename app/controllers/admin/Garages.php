@@ -266,7 +266,7 @@ class Garages extends Controller {
         $y = [];
         if (!empty($tk['chung_tu']))  $y[] = (int) $tk['chung_tu'] . ' mặt hàng của công ty tổng đang nằm trên chứng từ (phiếu cũ vẫn mở, in được; phiếu mới không chọn được nữa)';
         if (!empty($tk['ton_kho']))   $y[] = (int) $tk['ton_kho'] . ' mặt hàng của công ty tổng còn tồn trong kho của công ty (không chọn được để bán / xuất nữa)';
-        if (!empty($tk['da_chon']))   $y[] = (int) $tk['da_chon'] . ' mặt hàng đã chọn ở Danh mục của công ty thôi hiện (bật lại là có lại)';
+        if (!empty($tk['da_chon']))   $y[] = (int) $tk['da_chon'] . ' mặt hàng đã chọn ở Hàng công ty kinh doanh thôi hiện (bật lại là có lại)';
         if (!empty($tk['xep_chung'])) $y[] = (int) $tk['xep_chung'] . ' hàng hoá riêng đang xếp vào danh mục / thương hiệu / đơn vị tính / thông số của công ty tổng (sửa hàng đó thì chọn lại)';
         return empty($y) ? '' : ' Lưu ý: ' . implode('; ', $y) . '.';
     }

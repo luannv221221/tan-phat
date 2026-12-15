@@ -322,7 +322,7 @@ $f2 = $csv([$tieuDe,
 $r = $nap($f2);
 
 $mong = [
-    'chưa có trong danh mục'  => 'Ma la -> BO QUA, khong tu tao mat hang (chot 4)',
+    'chưa có trong danh sách'  => 'Ma la -> BO QUA, khong tu tao mat hang (chot 4)',
     'là dịch vụ'              => 'Dich vu -> bo qua, khong co ton kho (chot 5)',
     'không tìm thấy kho'      => 'Kho khong khop ten -> bo qua, noi ro phai trung Danh muc kho',
     'lớn hơn 0'               => 'So luong am / bang 0 -> bo qua',

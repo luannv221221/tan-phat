@@ -119,9 +119,9 @@ $to   = $perPage > 0 ? min($page * $perPage, $total) : $total;
                 </div>
             </div>
             <div class="form-group col-md-4 mb-2">
-                <label class="mb-1 small">Danh mục</label>
+                <label class="mb-1 small">Nhóm hàng</label>
                 <select name="category_id" class="form-control form-control-sm">
-                    <option value="">— Tất cả danh mục —</option>
+                    <option value="">— Tất cả nhóm hàng —</option>
                     @if (!empty($categories))
                         @foreach ($categories as $c)
                         <option value="{{$c['id']}}" {{$filterCat==$c['id']?'selected':''}}>{!! str_repeat('— ', (int)$c['depth']).e($c['name']) !!}</option>
@@ -168,7 +168,7 @@ $to   = $perPage > 0 ? min($page * $perPage, $total) : $total;
                     <th style="width:12%">Mã</th>
                     <th>Tên hàng hoá</th>
                     <th style="width:90px" class="text-center">Loại</th>
-                    <th style="width:15%">Danh mục</th>
+                    <th style="width:15%">Nhóm hàng</th>
                     <th style="width:12%">Thương hiệu</th>
                     <th style="width:12%" class="text-right">Giá</th>
                     <th style="width:100px" class="text-center">Trạng thái</th>

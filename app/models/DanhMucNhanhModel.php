@@ -49,7 +49,7 @@ class DanhMucNhanhModel extends Model {
      *   slug  — false: bảng không có cột slug, đối chiếu trùng bằng chính tên
      */
     public static $loai = [
-        'part-cat'    => ['bang' => 'part_categories',    'quyen' => 'part-categories',        'nhan' => 'danh mục phụ tùng', 'cha' => 'parent_id', 'chung' => true],
+        'part-cat'    => ['bang' => 'part_categories',    'quyen' => 'part-categories',        'nhan' => 'nhóm hàng', 'cha' => 'parent_id', 'chung' => true],
         'part-unit'   => ['bang' => 'part_units',         'quyen' => 'product-units',          'nhan' => 'đơn vị tính',       'chung' => true],
         'part-brand'  => ['bang' => 'part_brands',        'quyen' => 'product-brands',         'nhan' => 'thương hiệu',       'chung' => true],
         'part-mnf'    => ['bang' => 'part_manufacturers', 'quyen' => 'product-manufacturers',  'nhan' => 'nhà sản xuất',      'chung' => true],

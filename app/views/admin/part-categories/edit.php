@@ -15,10 +15,10 @@
                     <?php $selParent = isset($old['parent_id']) ? $old['parent_id'] : $item['parent_id']; ?>
 
                     <div class="form-group">
-                        <label>Danh mục cha</label>
+                        <label>Nhóm cha</label>
                         <div class="input-group">
                             <select name="parent_id" class="form-control">
-                                <option value="">— Danh mục gốc (không có cha) —</option>
+                                <option value="">— Nhóm gốc (không có cha) —</option>
                                 <?php
                                 if (!empty($tree)):
                                     foreach ($tree as $t):
@@ -31,14 +31,14 @@
                                 endif;
                                 ?>
                             </select>
-                            <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'parent_id', ['nhan' => 'danh mục cha', 'vd' => 'VD: Hệ thống phanh']) !!}</div>
+                            <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'parent_id', ['nhan' => 'nhóm cha', 'vd' => 'VD: Hệ thống phanh']) !!}</div>
                         </div>
-                        <small class="form-text text-muted">Không thể chọn chính danh mục này hoặc danh mục con của nó.</small>
+                        <small class="form-text text-muted">Không thể chọn chính nhóm này hoặc nhóm con của nó.</small>
                         {!! !empty($errors['parent_id'])?'<small class="text-danger d-block">'.e($errors['parent_id']).'</small>':false !!}
                     </div>
 
                     <div class="form-group">
-                        <label>Tên danh mục <span class="text-danger">*</span></label>
+                        <label>Tên nhóm hàng <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" name="name" value="{{!empty($old['name'])?$old['name']:$item['name']}}"/>
                         {!! !empty($errors['name'])?'<small class="text-danger">'.e($errors['name']).'</small>':false !!}
                     </div>
@@ -55,15 +55,15 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Ảnh danh mục</label>
+                        <label>Ảnh nhóm hàng</label>
                         @if (!empty($item['image']))
-                        <div class="mb-2"><img src="{{media_url($item['image'])}}" alt="ảnh danh mục" style="max-height:90px;max-width:100%;border-radius:6px;border:1px solid #dee2e6"/></div>
+                        <div class="mb-2"><img src="{{media_url($item['image'])}}" alt="ảnh nhóm hàng" style="max-height:90px;max-width:100%;border-radius:6px;border:1px solid #dee2e6"/></div>
                         @endif
                         <div class="custom-file">
                             <input type="file" class="custom-file-input" name="image" id="image" accept="image/*"/>
                             <label class="custom-file-label" for="image">{{!empty($item['image'])?'Chọn ảnh mới...':'Chọn ảnh...'}}</label>
                         </div>
-                        <small class="form-text text-muted">Để trống sẽ giữ ảnh hiện tại. Hiển thị ở lưới danh mục trang chủ.</small>
+                        <small class="form-text text-muted">Để trống sẽ giữ ảnh hiện tại. Hiển thị ở lưới nhóm hàng trang chủ.</small>
                         {!! !empty($errors['image'])?'<small class="text-danger d-block">'.e($errors['image']).'</small>':false !!}
                     </div>
 

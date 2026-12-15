@@ -69,7 +69,7 @@
                         <tr><td><code>sale_price</code></td><td>—</td><td>Giá khuyến mãi</td></tr>
                         <tr><td><code>warranty_month</code></td><td>—</td><td>Số tháng bảo hành</td></tr>
                         <tr><td><code>status</code></td><td>—</td><td>1 = hiện, 0 = ẩn (mặc định 1)</td></tr>
-                        <tr><td><code>category_slug</code></td><td>—</td><td>Slug danh mục, VD <code>loc-gio</code></td></tr>
+                        <tr><td><code>category_slug</code></td><td>—</td><td>Slug nhóm hàng, VD <code>loc-gio</code></td></tr>
                         <tr><td><code>brand_slug</code></td><td>—</td><td>Slug thương hiệu, VD <code>bosch</code></td></tr>
                         <tr><td><code>manufacturer_slug</code></td><td>—</td><td>Slug hãng sản xuất</td></tr>
                         <tr><td><code>origin_slug</code></td><td>—</td><td>Slug xuất xứ, VD <code>nhat-ban</code></td></tr>
@@ -79,7 +79,7 @@
                 </table>
             </div>
         </div>
-        <p class="text-muted small">Dòng đầu tiên phải là tiêu đề cột. Cột không khớp sẽ bị bỏ qua. Slug tham chiếu (danh mục, thương hiệu...) không tìm thấy sẽ để trống.</p>
+        <p class="text-muted small">Dòng đầu tiên phải là tiêu đề cột. Cột không khớp sẽ bị bỏ qua. Slug tham chiếu (nhóm hàng, thương hiệu...) không tìm thấy sẽ để trống.</p>
     </div>
 </div>
 

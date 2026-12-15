@@ -127,6 +127,7 @@ $tests = [
     'LoiHienTrenPhieuKhoTest.php' => 'KHO — loi ghi so (phieu rong...) hien NGAY tren phieu nhap / xuat / dieu chuyen / kiem ke, khong troi sang trang sau',
     'DienThoaiChungTuTest.php'     => 'DIEN THOAI — man chung tu: o trang thai khong phinh, o gia / vi tri du rong, tong tien ngoai vung cuon (hoa don ban, don mua), khoi chung tu lien quan vua khung',
     'ThemKhachNhanhTest.php'      => 'BAN HANG — nut + them khach nhanh canh o chon khach (don ban, hoa don, bao hanh, xe): kiem nhu man Khach hang, trung SDT thi chon lai khach cu, khong quyen thi chan',
+    'TenNhomHangVaHangCongTyTest.php' => 'HANG HOA — ten man: "Nhóm hàng hoá" + "Hàng công ty kinh doanh" (menu, tieu de, thong bao, form hang); khong con chu "Danh mục" gay nham',
 ];
 
 $php      = PHP_BINARY;

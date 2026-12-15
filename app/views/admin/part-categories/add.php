@@ -13,10 +13,10 @@
                     @endif
 
                     <div class="form-group">
-                        <label>Danh mục cha</label>
+                        <label>Nhóm cha</label>
                         <div class="input-group">
                             <select name="parent_id" class="form-control">
-                                <option value="">— Danh mục gốc (không có cha) —</option>
+                                <option value="">— Nhóm gốc (không có cha) —</option>
                                 <?php
                                 if (!empty($tree)):
                                     foreach ($tree as $t):
@@ -29,14 +29,14 @@
                                 endif;
                                 ?>
                             </select>
-                            <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'parent_id', ['nhan' => 'danh mục cha', 'vd' => 'VD: Hệ thống phanh']) !!}</div>
+                            <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'parent_id', ['nhan' => 'nhóm cha', 'vd' => 'VD: Hệ thống phanh']) !!}</div>
                         </div>
-                        <small class="form-text text-muted">Bỏ trống để tạo danh mục gốc.</small>
+                        <small class="form-text text-muted">Bỏ trống để tạo nhóm gốc.</small>
                         {!! !empty($errors['parent_id'])?'<small class="text-danger d-block">'.e($errors['parent_id']).'</small>':false !!}
                     </div>
 
                     <div class="form-group">
-                        <label>Tên danh mục <span class="text-danger">*</span></label>
+                        <label>Tên nhóm hàng <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" name="name" placeholder="VD: Hệ thống phanh" value="{{!empty($old['name'])?$old['name']:''}}"/>
                         {!! !empty($errors['name'])?'<small class="text-danger">'.e($errors['name']).'</small>':false !!}
                     </div>
@@ -53,12 +53,12 @@
                     </div>
 
                     <div class="form-group">
-                        <label>Ảnh danh mục</label>
+                        <label>Ảnh nhóm hàng</label>
                         <div class="custom-file">
                             <input type="file" class="custom-file-input" name="image" id="image" accept="image/*"/>
                             <label class="custom-file-label" for="image">Chọn ảnh...</label>
                         </div>
-                        <small class="form-text text-muted">Hiển thị ở lưới danh mục ngoài trang chủ. JPG, PNG, GIF, WEBP · tối đa 3MB.</small>
+                        <small class="form-text text-muted">Hiển thị ở lưới nhóm hàng ngoài trang chủ. JPG, PNG, GIF, WEBP · tối đa 3MB.</small>
                         {!! !empty($errors['image'])?'<small class="text-danger d-block">'.e($errors['image']).'</small>':false !!}
                     </div>
 

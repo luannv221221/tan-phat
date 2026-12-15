@@ -64,7 +64,7 @@ if (!empty($old['fitments']) && is_array($old['fitments'])){
                             </small>
                         </div>
                         <div class="form-group col-md-8">
-                            <label>Danh mục</label>
+                            <label>Nhóm hàng</label>
                             <div class="input-group">
                                 <select name="category_id" class="form-control">
                                     <option value="">— Không phân loại —</option>
@@ -74,7 +74,7 @@ if (!empty($old['fitments']) && is_array($old['fitments'])){
                                         @endforeach
                                     @endif
                                 </select>
-                                <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'category_id', ['nhan' => 'danh mục phụ tùng', 'vd' => 'VD: Lọc gió']) !!}</div>
+                                <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'category_id', ['nhan' => 'nhóm hàng', 'vd' => 'VD: Lọc gió']) !!}</div>
                             </div>
                         </div>
                         <div class="form-group col-md-4">

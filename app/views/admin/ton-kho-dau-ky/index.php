@@ -174,7 +174,7 @@
                         phiếu thừa — số không bị nhân đôi âm thầm.
                     </li>
                     <li class="mb-2">
-                        <strong>Mã hàng phải có sẵn trong danh mục.</strong> Mã lạ sẽ bị bỏ qua
+                        <strong>Mã hàng phải có sẵn trong danh sách hàng hoá.</strong> Mã lạ sẽ bị bỏ qua
                         kèm lý do, không tự tạo mặt hàng mới — tránh sinh hai bản ghi cho cùng
                         một món. Khai trước ở <em>Hàng hoá › Quản lý hàng hoá</em>.
                     </li>

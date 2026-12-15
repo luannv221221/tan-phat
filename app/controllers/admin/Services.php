@@ -163,7 +163,7 @@ class Services extends Controller {
             $co = $this->__model->getDetail($id);
             Session::flash('msgError', !empty($co) && $co['item_type'] === PartsModel::LOAI_DICH_VU
                 ? 'Dịch vụ "' . $co['name'] . '" thuộc kho tổng, công ty không sửa được. '
-                . 'Muốn dùng thì chọn nó ở màn Hàng hoá › Danh mục của công ty.'
+                . 'Muốn dùng thì chọn nó ở màn Hàng hoá › Hàng công ty kinh doanh.'
                 : 'Không tìm thấy ' . $this->labelOne);
             $this->__response->redirect('admin/' . $this->routeBase);
             return null;

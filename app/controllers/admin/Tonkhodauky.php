@@ -222,7 +222,7 @@ class Tonkhodauky extends Controller {
 
             $part = $this->__part->findByCode($ma);
             if (empty($part)){
-                $kq['boQua'][] = "Dòng $dong: mã \"$ma\" chưa có trong danh mục hàng hoá — "
+                $kq['boQua'][] = "Dòng $dong: mã \"$ma\" chưa có trong danh sách hàng hoá — "
                                . "khai mặt hàng này ở Hàng hoá › Quản lý hàng hoá rồi import lại.";
                 continue;
             }

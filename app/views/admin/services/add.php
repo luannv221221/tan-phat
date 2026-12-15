@@ -66,7 +66,7 @@ $o = function($key, $default = '') use ($old){ return isset($old[$key]) ? $old[$
                                     <option value="{{$c['id']}}" {{$o('category_id')==$c['id']?'selected':''}}>{{str_repeat('— ', (int)$c['depth']).$c['name']}}</option>
                                     @endforeach
                                 </select>
-                                <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'category_id', ['nhan' => 'danh mục', 'vd' => 'VD: Dịch vụ đồng sơn']) !!}</div>
+                                <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'category_id', ['nhan' => 'nhóm dịch vụ', 'vd' => 'VD: Dịch vụ đồng sơn']) !!}</div>
                             </div>
                         </div>
                         <div class="form-group col-md-4">

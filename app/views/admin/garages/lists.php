@@ -92,7 +92,7 @@
                         {!! $item['is_master']==1 ? '<span class="badge badge-info">Công ty tổng</span>' : '' !!}
                         <?php /* Công ty đã tắt "Cho dùng chung dữ liệu từ tổng" (000125) — nói ngay trên
                                  danh sách, khỏi phải mở từng công ty ra xem vì sao nó không thấy hàng tổng. */ ?>
-                        {!! ($item['is_master']!=1 && isset($item['dung_chung_tong']) && (int) $item['dung_chung_tong']===0) ? '<span class="badge badge-warning" title="Không thấy hàng hoá, danh mục của công ty tổng">Không dùng chung</span>' : '' !!}
+                        {!! ($item['is_master']!=1 && isset($item['dung_chung_tong']) && (int) $item['dung_chung_tong']===0) ? '<span class="badge badge-warning" title="Không thấy hàng hoá và danh mục dùng chung của công ty tổng">Không dùng chung</span>' : '' !!}
                     </td>
                     <td class="text-center">
                         {!! $item['status']==1 ? '<span class="badge badge-success">Hoạt động</span>' : '<span class="badge badge-secondary">Ẩn</span>' !!}

@@ -71,7 +71,7 @@ $tick = function($key) use ($old, $item){
                                     <option value="{{$c['id']}}" {{$v('category_id')==$c['id']?'selected':''}}>{{str_repeat('— ', (int)$c['depth']).$c['name']}}</option>
                                     @endforeach
                                 </select>
-                                <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'category_id', ['nhan' => 'danh mục', 'vd' => 'VD: Dịch vụ đồng sơn']) !!}</div>
+                                <div class="input-group-append">{!! nut_them_nhanh('part-cat', 'category_id', ['nhan' => 'nhóm dịch vụ', 'vd' => 'VD: Dịch vụ đồng sơn']) !!}</div>
                             </div>
                         </div>
                         <div class="form-group col-md-4">

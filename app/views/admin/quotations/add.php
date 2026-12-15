@@ -286,7 +286,7 @@ $tabs = [
                 <button type="button" data-nguon="gara"
                         class="btn btn-outline-primary <?php echo $nguonMacDinh === 'gara' ? 'active' : ''; ?>"
                         <?php echo $__garaTrong
-                            ? 'disabled title="Công ty này chưa chọn mặt hàng nào — vào Hàng hoá → Danh mục của công ty để dựng"'
+                            ? 'disabled title="Công ty này chưa chọn mặt hàng nào — vào Hàng hoá → Hàng công ty kinh doanh để chọn"'
                             : 'title="Bảng giá của ' . e($garaCuaPhieu['name']) . '"'; ?>>
                     <i class="fas fa-tags mr-1"></i> Công ty
                     <span class="badge badge-light ml-1"><?php echo $__garaTrong ? 'chưa có' : count($partsGara); ?></span>
@@ -890,7 +890,7 @@ $tabs = [
         } else if (!NGUON.gara.hang.length && !NGUON.gara.dichvu.length){
             // Nói luôn đường đi tiếp, đừng để người dùng đoán vì sao nút kia mờ
             moTaEl.textContent = 'Bảng giá chung của kho tổng, giá tham khảo (sửa được trên từng dòng). '
-                               + 'Công ty này chưa có danh mục riêng — dựng ở Hàng hoá → Danh mục của công ty.';
+                               + 'Công ty này chưa chọn hàng kinh doanh nào — chọn ở Hàng hoá → Hàng công ty kinh doanh.';
         } else {
             moTaEl.textContent = 'Bảng giá chung của kho tổng, giá tham khảo (sửa được trên từng dòng).';
         }

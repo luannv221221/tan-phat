@@ -26,26 +26,26 @@ $tien = function ($v){ return $v === null || $v === '' ? '' : number_format((flo
 <div class="alert alert-info">
     <i class="fas fa-info-circle mr-1"></i>
     <b>Kho tổng không dùng màn này.</b>
-    Danh mục của một công ty là <i>“trong hàng chung, công ty tôi làm những món nào”</i> —
+    Hàng công ty kinh doanh là <i>“trong hàng chung, công ty tôi bán / làm những món nào”</i> —
     còn hàng chung thì chính kho tổng là chủ, nên không phải chọn lại của mình.
     <div class="mt-2">
         Thêm, sửa, đặt giá hàng của kho tổng ở
         <b>Hàng hoá → Quản lý hàng hoá</b>.
-        Muốn dựng danh mục cho một công ty thì đổi sang công ty đó bằng ô chọn ở góc trên bên phải.
+        Muốn chọn hàng kinh doanh cho một công ty thì đổi sang công ty đó bằng ô chọn ở góc trên bên phải.
     </div>
 </div>
 @else
 
 <div class="alert alert-info py-2">
     <i class="fas fa-map-pin mr-1"></i>
-    Đang sửa danh mục của <b>{{$gara['name']}}</b>.
+    Đang sửa hàng kinh doanh của <b>{{$gara['name']}}</b>.
     Đổi chi nhánh bằng ô chọn công ty ở góc trên bên phải.
 </div>
 
 <?php /* ================= KHỐI 1: danh mục hiện có ================= */ ?>
 <div class="card card-outline card-success">
     <div class="card-header">
-        <h3 class="card-title"><i class="fas fa-clipboard-list mr-2"></i>Danh mục đang dùng của {{$gara['name']}}</h3>
+        <h3 class="card-title"><i class="fas fa-clipboard-list mr-2"></i>Hàng đang kinh doanh của {{$gara['name']}}</h3>
         <div class="card-tools text-muted small">{{count($dsDanhMuc)}} mặt hàng</div>
     </div>
     <div class="card-body table-responsive p-0">
@@ -85,10 +85,10 @@ $tien = function ($v){ return $v === null || $v === '' ? '' : number_format((flo
                     <td class="o-thao-tac">
                         @if (!empty($r['hang_rieng']) && route('admin/'.$routeBase.'/xoa-rieng/'.$r['id']))
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/xoa-rieng/'.$r['id']}}"
-                           onclick="return confirm('Xoá {{$r['name']}} khỏi danh mục riêng?')"
+                           onclick="return confirm('Xoá hàng riêng {{$r['name']}}?')"
                            class="btn btn-danger btn-sm" title="Xoá hàng riêng"><i class="fas fa-trash"></i></a>
                         @else
-                        <span class="text-muted small" title="Hàng của danh mục tổng — bỏ tick ở bảng dưới">—</span>
+                        <span class="text-muted small" title="Hàng của kho tổng — bỏ tick ở bảng dưới">—</span>
                         @endif
                     </td>
                 </tr>
@@ -151,7 +151,7 @@ $tien = function ($v){ return $v === null || $v === '' ? '' : number_format((flo
             </div>
             <small class="form-text text-muted mt-2">
                 Mã hàng tự sinh theo mã công ty. Mặt hàng riêng <b>không hiện trên website</b> —
-                trang bán hàng là trang chung cho cả hệ thống. Cần khai đầy đủ danh mục, hãng,
+                trang bán hàng là trang chung cho cả hệ thống. Cần khai đầy đủ nhóm hàng, hãng,
                 ảnh, thông số thì dùng màn <b>Hàng hoá</b>.
             </small>
         </div>
@@ -165,14 +165,14 @@ $tien = function ($v){ return $v === null || $v === '' ? '' : number_format((flo
 <div class="alert alert-secondary">
     <i class="fas fa-ban mr-1"></i>
     <b>{{$gara['name']}} không dùng chung dữ liệu từ tổng.</b>
-    Hàng hoá của kho tổng không hiện ở đây, không chọn được để bán. Danh mục của công ty chỉ gồm hàng riêng ở trên.
+    Hàng hoá của kho tổng không hiện ở đây, không chọn được để bán. Hàng công ty kinh doanh chỉ gồm hàng riêng ở trên.
     Muốn chọn lại hàng kho tổng thì nhờ công ty tổng bật <b>"Cho dùng chung dữ liệu từ tổng"</b> ở màn Quản lý công ty.
 </div>
 @else
 <div class="card card-outline card-primary">
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-warehouse mr-2"></i>Chọn mặt hàng từ kho tổng</h3>
-        <div class="card-tools text-muted small">{{count($dsTong)}} mặt hàng trong danh mục tổng</div>
+        <div class="card-tools text-muted small">{{count($dsTong)}} mặt hàng của kho tổng</div>
     </div>
 
     <form action="{{_WEB_URL.'/admin/'.$routeBase.'/chon'}}" method="post">
@@ -218,17 +218,17 @@ $tien = function ($v){ return $v === null || $v === '' ? '' : number_format((flo
                     </tr>
                     @endforeach
                 @else
-                    <tr><td colspan="6" class="text-center text-muted py-4">Danh mục tổng chưa có mặt hàng nào</td></tr>
+                    <tr><td colspan="6" class="text-center text-muted py-4">Kho tổng chưa có mặt hàng nào</td></tr>
                 @endif
                 </tbody>
             </table>
         </div>
 
         <div class="card-footer">
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu danh mục</button>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu hàng đã chọn</button>
             <span class="text-muted small ml-2">
                 Bỏ trống ô giá riêng = vẫn làm mặt hàng đó nhưng lấy giá tổng.
-                Bỏ tick = gỡ khỏi danh mục công ty (không ảnh hưởng danh mục tổng).
+                Bỏ tick = công ty thôi bán mặt hàng đó (hàng của kho tổng không bị ảnh hưởng).
             </span>
         </div>
     </form>

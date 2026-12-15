@@ -30,7 +30,7 @@ class Garagecatalog extends Controller {
     private $__part, $__gia, $__gara, $__unit, $__request, $__response;
 
     private $routeBase = 'garage-catalog';
-    private $labelMany = 'Danh mục của công ty';
+    private $labelMany = 'Hàng công ty kinh doanh';
     private $viewDir   = 'admin/garagecatalog';
 
     function __construct(){
@@ -99,7 +99,7 @@ class Garagecatalog extends Controller {
     public function postChon(){
         $gara = $this->gara();
         if (empty($gara['id'])){
-            Session::flash('msgError', 'Chưa có công ty nào để gán danh mục.');
+            Session::flash('msgError', 'Chưa có công ty nào để chọn hàng.');
             $this->__response->redirect('admin/' . $this->routeBase); return;
         }
         $gid = (int) $gara['id'];
@@ -135,7 +135,7 @@ class Garagecatalog extends Controller {
         }
 
         Session::flash('msg', sprintf(
-            'Đã cập nhật danh mục của %s: thêm %d, bỏ %d, cập nhật giá %d mặt hàng.',
+            'Đã cập nhật hàng kinh doanh của %s: thêm %d, bỏ %d, cập nhật giá %d mặt hàng.',
             $gara['name'], $them, $bo, $suaGia));
         $this->__response->redirect('admin/' . $this->routeBase);
     }
@@ -186,7 +186,7 @@ class Garagecatalog extends Controller {
             'show_on_web' => 0,
         ]);
 
-        Session::flash('msg', 'Đã thêm "' . $ten . '" vào danh mục riêng của ' . $gara['name']);
+        Session::flash('msg', 'Đã thêm "' . $ten . '" vào hàng riêng của ' . $gara['name']);
         $this->__response->redirect('admin/' . $this->routeBase);
     }
 
@@ -206,7 +206,7 @@ class Garagecatalog extends Controller {
            tổng mà mọi gara đang dùng. */
         if (empty($item['garage_id']) || (int) $item['garage_id'] !== (int) $gara['id']){
             Session::flash('msgError',
-                'Mặt hàng này không thuộc danh mục riêng của ' . $gara['name'] . '.');
+                'Mặt hàng này không phải hàng riêng của ' . $gara['name'] . '.');
             $this->__response->redirect('admin/' . $this->routeBase); return;
         }
 
@@ -216,7 +216,7 @@ class Garagecatalog extends Controller {
                 'Không xoá được: mặt hàng này đã nằm trên đơn bán hoặc hoá đơn. '
               . 'Tắt trạng thái hoạt động thay vì xoá.');
         } else {
-            Session::flash('msg', 'Đã xoá "' . $item['name'] . '" khỏi danh mục riêng.');
+            Session::flash('msg', 'Đã xoá "' . $item['name'] . '" khỏi hàng riêng.');
         }
         $this->__response->redirect('admin/' . $this->routeBase);
     }

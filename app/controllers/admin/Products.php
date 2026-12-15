@@ -725,7 +725,7 @@ class Products extends Controller {
         $co = $this->__model->getDetail($id);
         Session::flash('msgError', !empty($co)
             ? 'Mặt hàng "' . $co['name'] . '" thuộc kho tổng, công ty không sửa được. '
-            . 'Muốn bán mặt hàng này thì chọn nó ở màn Hàng hoá › Danh mục của công ty.'
+            . 'Muốn bán mặt hàng này thì chọn nó ở màn Hàng hoá › Hàng công ty kinh doanh.'
             : 'Không tìm thấy ' . $this->labelOne);
         $this->__response->redirect('admin/' . $this->routeBase . ngu_canh_qs());
         return null;

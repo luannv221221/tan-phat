@@ -17,8 +17,8 @@ class Partcategories extends Controller {
     private $__model, $__request, $__response;
 
     private $routeBase = 'part-categories';
-    private $labelOne  = 'danh mục';
-    private $labelMany = 'Danh mục hàng hoá';
+    private $labelOne  = 'nhóm hàng';
+    private $labelMany = 'Nhóm hàng hoá';
     private $viewDir   = 'admin/part-categories';
 
     function __construct(){
@@ -76,7 +76,7 @@ class Partcategories extends Controller {
         $data = $this->buildData();
 
         if ($data['parent_id'] !== null && empty($this->__model->getDetail($data['parent_id']))){
-            $this->flashOne(['parent_id' => 'Danh mục cha không hợp lệ'], 'add');
+            $this->flashOne(['parent_id' => 'Nhóm cha không hợp lệ'], 'add');
             return;
         }
 
@@ -163,16 +163,16 @@ class Partcategories extends Controller {
         // Không cho đặt cha là chính nó hoặc hậu duệ (tránh vòng lặp cây)
         if ($data['parent_id'] !== null){
             if ($data['parent_id'] == $id){
-                $this->flashOne(['parent_id' => 'Không thể đặt chính nó làm danh mục cha'], 'edit/' . $id);
+                $this->flashOne(['parent_id' => 'Không thể đặt chính nó làm nhóm cha'], 'edit/' . $id);
                 return;
             }
             $descendants = $this->__model->getDescendantIds($id);
             if (in_array((int) $data['parent_id'], $descendants, true)){
-                $this->flashOne(['parent_id' => 'Không thể đặt một danh mục con làm cha (tạo vòng lặp)'], 'edit/' . $id);
+                $this->flashOne(['parent_id' => 'Không thể đặt một nhóm con làm cha (tạo vòng lặp)'], 'edit/' . $id);
                 return;
             }
             if (empty($this->__model->getDetail($data['parent_id']))){
-                $this->flashOne(['parent_id' => 'Danh mục cha không hợp lệ'], 'edit/' . $id);
+                $this->flashOne(['parent_id' => 'Nhóm cha không hợp lệ'], 'edit/' . $id);
                 return;
             }
         }
@@ -224,7 +224,7 @@ class Partcategories extends Controller {
 
         if ($result === false){
             Session::flash('msgError',
-                'Không xoá được: ' . $this->labelOne . ' này còn danh mục con. Xoá hoặc chuyển danh mục con trước.');
+                'Không xoá được: ' . $this->labelOne . ' này còn nhóm con. Xoá hoặc chuyển nhóm con trước.');
         } else {
             if (!empty($item['image']) && is_file($item['image'])){
                 @unlink($item['image']);

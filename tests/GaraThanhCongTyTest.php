@@ -104,7 +104,7 @@ section('Ten man hinh trong CSDL (menu trai lay tu bang modules)');
 
 $ten = $pdo->query("SELECT link, name FROM modules WHERE link IN ('garages', 'garage-catalog')")->fetchAll(PDO::FETCH_KEY_PAIR);
 ok(isset($ten['garages']) && $ten['garages'] === 'Quản lý công ty', 'modules garages = "Quản lý công ty"', json_encode($ten, JSON_UNESCAPED_UNICODE));
-ok(isset($ten['garage-catalog']) && $ten['garage-catalog'] === 'Danh mục của công ty', 'modules garage-catalog = "Danh mục của công ty"');
+ok(isset($ten['garage-catalog']) && $ten['garage-catalog'] === 'Hàng công ty kinh doanh', 'modules garage-catalog = "Hàng công ty kinh doanh" (15/12/2026, TenNhomHangVaHangCongTyTest)');
 $conGara = (int) $pdo->query("SELECT COUNT(*) FROM modules WHERE name LIKE '%gara%'")->fetchColumn();
 ok($conGara === 0, 'Khong con ten man hinh nao chua chu "gara"', "con $conGara");
 

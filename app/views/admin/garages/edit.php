@@ -25,7 +25,7 @@ $soTat        = function($k) use ($tkTat){ return isset($tkTat[$k]) ? (int) $tkT
                 <h3 class="card-title"><i class="fas fa-edit mr-2"></i>{{$page_name}}</h3>
                 <div class="card-tools d-flex align-items-center flex-wrap" style="gap:.5rem">
                     @if ($coCongTac)
-                    <div class="custom-control custom-switch" title="Tắt: công ty này không thấy hàng hoá, danh mục của công ty tổng">
+                    <div class="custom-control custom-switch" title="Tắt: công ty này không thấy hàng hoá và danh mục dùng chung của công ty tổng">
                         <input type="hidden" name="co_o_dung_chung" value="1"/>
                         <input type="checkbox" class="custom-control-input" name="dung_chung_tong" id="dung_chung_tong" value="1"
                                data-dang-bat="{{$dangDungChung?1:0}}" {{$batDungChung?'checked':''}}/>
@@ -46,12 +46,12 @@ $soTat        = function($k) use ($tkTat){ return isset($tkTat[$k]) ? (int) $tkT
                              danh mục, người bấm phải biết trước cái gì biến mất, cái gì còn. */ ?>
                     <div class="small text-muted border rounded px-2 py-2 mb-3 bg-light">
                         <b>Cho dùng chung dữ liệu từ tổng</b> —
-                        <b>Bật</b> (mặc định): công ty thấy hàng hoá, danh mục hàng hoá (danh mục, thương hiệu,
+                        <b>Bật</b> (mặc định): công ty thấy hàng hoá, danh mục dùng chung (nhóm hàng, thương hiệu,
                         hãng sản xuất, xuất xứ, đơn vị tính, thông số kỹ thuật), hãng bảo hiểm của công ty tổng
                         cộng với dữ liệu riêng của mình.
-                        <b>Tắt</b>: công ty chỉ thấy dữ liệu <b>của chính mình</b> — hàng hoá và danh mục của công ty
+                        <b>Tắt</b>: công ty chỉ thấy dữ liệu <b>của chính mình</b> — hàng hoá và danh mục dùng chung của công ty
                         tổng biến khỏi mọi danh sách, ô chọn khi lập phiếu (đơn bán, hoá đơn, đơn mua, nhập / xuất /
-                        kiểm kê / chuyển kho, tồn kho đầu kỳ), tìm kiếm, bảng tính giá, Danh mục của công ty và website
+                        kiểm kê / chuyển kho, tồn kho đầu kỳ), tìm kiếm, bảng tính giá, Hàng công ty kinh doanh và website
                         của công ty; không đặt hàng kho tổng được. Chứng từ cũ có hàng của công ty tổng vẫn mở, in được.
                         <br><b>Không theo công tắc này:</b> danh mục kế toán (tài khoản, loại phiếu — gán riêng ở nút
                         <i class="fas fa-book"></i> Danh mục kế toán của công ty, vì thiếu hệ thống tài khoản thì không lập được
@@ -75,7 +75,7 @@ $soTat        = function($k) use ($tkTat){ return isset($tkTat[$k]) ? (int) $tkT
                             <li><b>{{$soTat('ton_kho')}}</b> mặt hàng còn tồn trong kho của công ty — biến khỏi ô chọn hàng khi xuất bán / xuất kho / chuyển kho.</li>
                             @endif
                             @if ($soTat('da_chon') > 0)
-                            <li><b>{{$soTat('da_chon')}}</b> mặt hàng đã chọn ở Danh mục của công ty — thôi hiện trên đơn bán và website (bật lại là có lại).</li>
+                            <li><b>{{$soTat('da_chon')}}</b> mặt hàng đã chọn ở Hàng công ty kinh doanh — thôi hiện trên đơn bán và website (bật lại là có lại).</li>
                             @endif
                             @if ($soTat('xep_chung') > 0)
                             <li><b>{{$soTat('xep_chung')}}</b> hàng hoá riêng đang xếp vào danh mục / thương hiệu / đơn vị tính / thông số kỹ thuật của công ty tổng — sửa hàng đó thì phải chọn lại.</li>
@@ -153,7 +153,7 @@ $soTat        = function($k) use ($tkTat){ return isset($tkTat[$k]) ? (int) $tkT
 
                     @if ($laTong)
                     <p class="text-muted small"><span class="badge badge-info">Công ty tổng</span>
-                        Nơi giữ danh mục hàng hoá dùng chung cho mọi công ty — nên không có công tắc
+                        Nơi giữ hàng hoá và danh mục dùng chung cho mọi công ty — nên không có công tắc
                         "Cho dùng chung dữ liệu từ tổng"; bật / tắt ở màn Sửa của từng công ty.</p>
                     @endif
 
@@ -235,7 +235,7 @@ $soTat        = function($k) use ($tkTat){ return isset($tkTat[$k]) ? (int) $tkT
             return s + (parseInt(hop.getAttribute('data-' + k), 10) || 0);
         }, 0);
         if (n > 0 && !window.confirm('Tắt dùng chung dữ liệu từ tổng cho công ty này?\n'
-            + 'Hàng hoá, danh mục của công ty tổng sẽ biến khỏi danh sách, ô chọn và website của công ty '
+            + 'Hàng hoá và danh mục dùng chung của công ty tổng sẽ biến khỏi danh sách, ô chọn và website của công ty '
             + '(chứng từ cũ vẫn mở, in được). Xem chi tiết trong khung vàng.')){
             e.preventDefault();
         }
