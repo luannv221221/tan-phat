@@ -43,6 +43,10 @@ $duocGiu = [
     'app/views/admin/purchase-orders/add.php'  => 3,  // NCC "chưa báo giá" — nhà cung cấp báo giá cho mình
     'app/views/admin/purchase-orders/edit.php' => 2,  // như trên
     'app/views/admin/cau-hinh-website/form.php'=> 1,  // tên nút website "Xây dựng báo giá"
+    /* Mẫu sửa xe bảo hiểm khách gửi 15/12/2026: file gửi hãng bảo hiểm tên là
+       "BÁO GIÁ SỬA CHỮA", lệnh sửa chữa ghi "Số báo giá / Ngày báo giá" */
+    'app/views/admin/quotations/edit.php'      => 1,  // nút "Tải Excel (báo giá)" — ra file BÁO GIÁ SỬA CHỮA
+    'app/views/admin/print/lenh-sua-chua.php'  => 2,  // "Số báo giá:", "Ngày báo giá:" như mẫu lệnh của khách
 ];
 
 $dem = [];

@@ -606,6 +606,23 @@ function phan_trang_html(array $pg, $baseUrl = null, $nhan = 'dòng'){
  * ========================================================================== */
 
 /**
+ * ĐƯỜNG DẪN FILE logo in lên chứng từ, '' nếu không có — dùng chung cho bản in
+ * (logo_in_an, nhúng base64) và file Excel (App\core\ExcelSuaChua, nhúng ảnh).
+ *
+ * Gara (không phải Tân Phát) chưa đặt logo thì KHÔNG có logo: rơi về logo mặc
+ * định của website là in logo Tân Phát lên phiếu của gara khác.
+ */
+function duong_dan_logo_in_an(array $settings = []){
+    $goc = __DIR__ . '/../../';
+    if (empty($settings['logo']) && !empty($settings['khong_logo_mac_dinh'])) return '';
+
+    $duongDan = !empty($settings['logo'])
+        ? $goc . ltrim($settings['logo'], '/')
+        : $goc . 'public/assets/storefront/images/logo.png';
+    return is_file($duongDan) ? $duongDan : '';
+}
+
+/**
  * Logo dạng data URI để nhúng thẳng vào biểu mẫu in.
  *
  * KHÔNG trả về URL: file Word tải về sẽ được mở ở máy khác, lúc đó
@@ -616,17 +633,8 @@ function phan_trang_html(array $pg, $baseUrl = null, $nhan = 'dòng'){
  * mặc định của giao diện — đúng cái đang hiện ở đầu trang bán hàng.
  */
 function logo_in_an(array $settings = []){
-    $goc = __DIR__ . '/../../';
-
-    /* Gara (không phải Tân Phát) chưa đặt logo thì KHÔNG in logo: rơi về logo
-       mặc định của website là in logo Tân Phát lên phiếu của gara khác. */
-    if (empty($settings['logo']) && !empty($settings['khong_logo_mac_dinh'])) return '';
-
-    $duongDan = !empty($settings['logo'])
-        ? $goc . ltrim($settings['logo'], '/')
-        : $goc . 'public/assets/storefront/images/logo.png';
-
-    if (!is_file($duongDan)) return '';
+    $duongDan = duong_dan_logo_in_an($settings);
+    if ($duongDan === '') return '';
 
     $duoi = strtolower(pathinfo($duongDan, PATHINFO_EXTENSION));
     $mime = ($duoi === 'jpg' || $duoi === 'jpeg') ? 'image/jpeg'
@@ -1139,10 +1147,32 @@ function in_chung_tu(array $ct, $khach, array $dong, array $settings, $urlWord =
     require __DIR__ . '/../views/admin/print/chung-tu.php';
 }
 
+/**
+ * IN LỆNH SỬA CHỮA — phiếu giao xưởng, cùng số và cùng việc với đơn bán nhưng
+ * KHÔNG có giá (mẫu "lệnh" khách gửi 15/12/2026). Dữ liệu vào như in_chung_tu(),
+ * thêm $ct['loaiXe']. Bản Excel: App\core\ExcelSuaChua::lenh().
+ *
+ * @param string $urlExcel link tải bản Excel ('' = không hiện nút)
+ */
+function in_lenh_sua_chua(array $ct, $khach, array $dong, array $settings, $urlExcel = ''){
+    require __DIR__ . '/../views/admin/print/lenh-sua-chua.php';
+}
+
 /** Header để trình duyệt tải về dạng file Word thay vì mở trên trang */
 function header_word($tenFile){
     header('Content-Type: application/msword; charset=utf-8');
     header('Content-Disposition: attachment; filename="' . preg_replace('/[^A-Za-z0-9._-]/', '', $tenFile) . '.doc"');
+    header('Cache-Control: max-age=0');
+}
+
+/**
+ * Header tải file Excel (.xlsx). Tên file chỉ giữ chữ không dấu / số / . _ -
+ * (vd "Bao-gia-TPBG-000123") — tên có dấu mỗi trình duyệt hiểu một kiểu.
+ */
+function header_excel($tenFile){
+    $ten = preg_replace('/[^A-Za-z0-9._-]/', '', str_replace(' ', '-', (string) $tenFile));
+    header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+    header('Content-Disposition: attachment; filename="' . ($ten !== '' ? $ten : 'chung-tu') . '.xlsx"');
     header('Cache-Control: max-age=0');
 }
 

@@ -550,8 +550,13 @@ class Quotations extends Controller {
             $this->__response->redirect('admin/' . $this->routeBase); return;
         }
 
-        $f      = $this->__request->getFields();
-        $laWord = !empty($f['word']);
+        $f       = $this->__request->getFields();
+        $laWord  = !empty($f['word']);
+        /* ?excel=1 tải báo giá Excel (hãng bảo hiểm nhận Excel); ?lenh=1 là
+           LỆNH SỬA CHỮA giao xưởng — cùng số, cùng việc, không giá (mẫu khách
+           gửi 15/12/2026). ?lenh=1&excel=1 = lệnh bản Excel. */
+        $laExcel = !empty($f['excel']);
+        $laLenh  = !empty($f['lenh']);
 
         $khach = !empty($item['customer_id']) ? $this->__partner->getDetail((int) $item['customer_id']) : null;
         // Khách vãng lai không có dòng trong `partners`, chỉ còn cái tên trên phiếu
@@ -588,16 +593,31 @@ class Quotations extends Controller {
                Mở thẳng /print/<id> thì chỉ xem — dán link cho người khác mà
                nó tự nhảy hộp thoại in là khó chịu, và không kịp soát lại
                chứng từ trước khi in. */
-            'tuMoHopIn'    => !$laWord && !empty($f['in']),
+            'tuMoHopIn'    => !$laWord && !$laExcel && !empty($f['in']),
+            /* "Loại xe" của mẫu báo giá / lệnh: hãng + model + năm của xe trên
+               đơn. Đơn cũ chưa gắn xe thì tra theo biển số. */
+            'loaiXe'       => $this->loaiXeCuaDon($item),
         ];
 
-        if ($laWord) header_word($item['quote_no']);
-
+        $dong = $this->__itemModel->getByQuotation($id);
         // Đầu phiếu in thông tin của GARA LẬP PHIẾU, không phải của Tân Phát
-        in_chung_tu($ct, $khach, $this->__itemModel->getByQuotation($id),
-            cau_hinh_in_an(!empty($item['garage_id']) ? (int) $item['garage_id'] : null),
-            _WEB_URL . '/admin/' . $this->routeBase . '/print/' . (int) $id . '?word=1',
-            $laWord);
+        $caiDat = cau_hinh_in_an(!empty($item['garage_id']) ? (int) $item['garage_id'] : null);
+        $urlIn  = _WEB_URL . '/admin/' . $this->routeBase . '/print/' . (int) $id;
+
+        if ($laExcel){
+            $file = $laLenh ? \App\core\ExcelSuaChua::lenh($ct, $khach, $dong, $caiDat)
+                            : \App\core\ExcelSuaChua::baoGia($ct, $khach, $dong, $caiDat);
+            header_excel(($laLenh ? 'Lenh-sua-chua-' : 'Bao-gia-') . $item['quote_no']);
+            echo $file;
+            return;
+        }
+        if ($laLenh){
+            in_lenh_sua_chua($ct, $khach, $dong, $caiDat, $urlIn . '?lenh=1&excel=1');
+            return;
+        }
+
+        if ($laWord) header_word($item['quote_no']);
+        in_chung_tu($ct, $khach, $dong, $caiDat, $urlIn . '?word=1', $laWord);
     }
 
     public function delete($id){
@@ -627,6 +647,17 @@ class Quotations extends Controller {
     }
 
     // ===== Helper =====
+
+    /** "KIA Cerato 2019" của xe trên đơn — '' nếu đơn không có xe */
+    private function loaiXeCuaDon(array $item){
+        $xeModel = $this->model('VehiclesModel');
+        $xe = !empty($item['vehicle_id']) ? $xeModel->getDetail((int) $item['vehicle_id']) : null;
+        if (empty($xe) && !empty($item['bien_so'])){
+            $tim = $xeModel->theoBienSo($item['bien_so']);
+            if (!empty($tim['id'])) $xe = $xeModel->getDetail((int) $tim['id']);
+        }
+        return !empty($xe) ? \VehiclesModel::tenXe($xe) : '';
+    }
 
     /**
      * Chứng từ đang bám vào đơn (để chặn lùi trạng thái): phiếu xuất (kể cả

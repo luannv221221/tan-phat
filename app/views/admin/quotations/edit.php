@@ -167,6 +167,15 @@ $mucIn = [
      'url' => _WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?in=1'],
     ['nhan' => 'Tải Word', 'icon' => 'fa-file-word',
      'url' => _WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?word=1'],
+    /* Báo giá Excel: hãng bảo hiểm nhận Excel, tổng là công thức (15/12/2026) */
+    ['nhan' => 'Tải Excel (báo giá)', 'icon' => 'fa-file-excel',
+     'url' => _WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?excel=1'],
+    ['chia' => true],
+    /* Lệnh sửa chữa: phiếu giao xưởng, cùng số cùng việc, không có giá */
+    ['nhan' => 'In lệnh sửa chữa', 'icon' => 'fa-tools', 'moi_tab' => true,
+     'url' => _WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?lenh=1&in=1'],
+    ['nhan' => 'Lệnh sửa chữa (Excel)', 'icon' => 'fa-file-excel',
+     'url' => _WEB_URL.'/admin/'.$routeBase.'/print/'.$item['id'].'?lenh=1&excel=1'],
 ];
 ?>
 <div class="card card-outline card-primary">

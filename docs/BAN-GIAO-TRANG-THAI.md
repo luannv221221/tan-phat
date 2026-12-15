@@ -9,8 +9,8 @@ tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này 
 | | |
 |---|---|
 | Nhánh | `ban-giao-khach` = `origin/ban-giao-khach`, cây sạch |
-| Đợt cuối | 15/12/2026 — đổi tên 2 mục menu Hàng hoá theo anh chốt: "Danh mục hàng hoá" → **"Nhóm hàng hoá"**, "Danh mục của công ty" → **"Hàng công ty kinh doanh"** (khách nhầm hai màn vì cùng chữ "Danh mục"; đổi cả tiêu đề, thông báo, ô "Nhóm hàng" ở form hàng hoá; migration `000133`; chốt `TenNhomHangVaHangCongTyTest`). Thêm `AGENTS.md` cho Codex. Trước đó 10/12/2026 — mẫu EMB anh gửi (mục 2c): thanh ô chọn trạng thái + menu Thao tác ở 11 màn chứng từ, thu tiền theo đơn bán, icon thao tác một hàng ngang, menu web điện thoại, tên miền `etek.ai.vn`. Trước đó 30/11 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
-| Test | **6196 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 15/12/2026 sau đợt đổi tên 2 mục menu Hàng hoá. Mốc trước: 6176 (13/12), 6148 (11/12), 6105 (10/12), 5529 (30/11) |
+| Đợt cuối | 15/12/2026 — theo 3 mẫu Excel khách gửi (mục 5): đơn bán có **"Tải Excel (báo giá)"** (mẫu BÁO GIÁ SỬA CHỮA, thành tiền / tổng / thuế là công thức để bảo hiểm sửa số) và **Lệnh sửa chữa** không giá (in + Excel) trong menu "In / Xuất file"; bộ tạo xlsx tự viết `core/Xlsx.php` (không cần ext-zip), mẫu ở `core/ExcelSuaChua.php`; chốt `ExcelBaoGiaVaLenhSuaChuaTest`. Cùng ngày: đổi tên 2 mục menu Hàng hoá theo anh chốt: "Danh mục hàng hoá" → **"Nhóm hàng hoá"**, "Danh mục của công ty" → **"Hàng công ty kinh doanh"** (khách nhầm hai màn vì cùng chữ "Danh mục"; đổi cả tiêu đề, thông báo, ô "Nhóm hàng" ở form hàng hoá; migration `000133`; chốt `TenNhomHangVaHangCongTyTest`). Thêm `AGENTS.md` cho Codex. Trước đó 10/12/2026 — mẫu EMB anh gửi (mục 2c): thanh ô chọn trạng thái + menu Thao tác ở 11 màn chứng từ, thu tiền theo đơn bán, icon thao tác một hàng ngang, menu web điện thoại, tên miền `etek.ai.vn`. Trước đó 30/11 — làm hết 8 mục sheet `tracking2` của file Tracking (mục 2b): đổi tên Đơn bán, nhiều phiếu xuất theo đơn, đối tượng phiếu kho, báo cáo nhập xuất tồn, công tắc dùng chung dữ liệu tổng... Trước đó 26/11 gán danh mục kế toán; 25/11 sheet Tracking (mục 2a) |
+| Test | **6310 PASS / 0 FAIL / 0 bỏ qua** — chạy toàn bộ 15/12/2026 sau đợt báo giá Excel + lệnh sửa chữa. Mốc trước: 6196 (15/12, đổi tên menu Hàng hoá), 6176 (13/12), 6148 (11/12), 6105 (10/12), 5529 (30/11) |
 | Migration mới nhất | `000133` (`2026_12_15_000133_ten_nhom_hang_va_hang_cong_ty.php`) — chỉ đổi tên 2 mục menu trong `modules`, chạy trước hay sau khi đẩy code đều được. `000132` (`2026_12_10_000132_ten_mien_chinh_etek_ai_vn.php`) — **chạy tay**, chỉ sau khi `etek.ai.vn` có SSL (`migrate.php` trơn bỏ qua nó). Máy chủ đã chạy tới `000122`; **`000123` → `000131` + `000133` chưa chạy** — chạy TRƯỚC khi đẩy code (mục 4). Cả 9 đều chỉ thêm cột cho phép NULL / có mặc định, thêm dòng, hoặc đổi chữ trong `modules` |
 
 Worktree cũ dọn được (đã merge hết vào `ban-giao-khach`): `.claude/worktrees/kind-mendel-d5ca2f`,
@@ -227,8 +227,9 @@ trên form); hai ghi chú chờ khách — xem mục 5.
     giao xưởng.
   - **Quyết toán sửa chữa**: số chứng từ khác, giá sau khi bảo hiểm duyệt, thêm dòng "Giảm
     giá 10%" và "Khấu trừ" (số âm), VAT 8%.
-  Chưa làm cái nào. Chờ anh chốt làm phần nào trước; Quyết toán còn phải hỏi khách "Khấu trừ"
-  là gì và cách đánh số.
+  **Đã làm 15/12** (anh chốt "Làm cả hai"): báo giá Excel + lệnh sửa chữa (in + Excel), cùng
+  lấy từ đơn bán — menu "In / Xuất file". **Quyết toán chưa làm**: còn phải hỏi khách
+  "Khấu trừ" là gì (miễn thường bảo hiểm?) và số quyết toán đánh theo dãy nào.
 - **Menu gọn của kho tổng** (16/10) vẫn là bản thử, anh chưa chốt. Anh bảo "về như
   cũ" thì đổi `_KHO_TONG_MENU_GON` thành `false` trong `config.php` rồi chạy lại test;
   ghi chú ở `docs/thu-nghiem-menu-gon-kho-tong.md`.
