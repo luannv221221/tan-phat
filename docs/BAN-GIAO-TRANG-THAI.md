@@ -1,4 +1,4 @@
-# Bàn giao — trạng thái ngày 13/12/2026
+# Bàn giao — trạng thái ngày 15/12/2026
 
 Viết để một phiên Claude khác nhận việc tiếp. Cách làm việc, kiến trúc và các quy
 tắc lâu dài nằm ở [`CLAUDE.md`](../CLAUDE.md) ở gốc repo. File này chỉ ghi **đang ở
@@ -176,6 +176,9 @@ trên form); hai ghi chú chờ khách — xem mục 5.
    `000127`, `000129` hay `000130` mà đã đẩy code thì có màn lỗi thiếu cột. Từ đợt 10/12
    lệnh `git checkout` lấy thêm `core/Migrator.php core/Migration.php migrate.php` (để
    `migrate.php` biết bỏ qua `000132`) — lệnh đủ ở `deploy/TEN-MIEN-ETEK-AI-VN.md` Bước 3.
+   Khách đã phàn nàn menu web `dmsg` trên điện thoại ("lỗi tùm lum, logo to ra, menu thò
+   thụt"). Bản sửa nằm trong đợt 10/12 (`95d6750`). Đo từ ngoài thì máy chủ vẫn chạy
+   `theme.css` bản 09/11 và `menu.js` bản 27/07, nên đẩy đợt này lên là hết lỗi.
    ~~Đẩy đợt 25/11 lên máy chủ~~ **XONG 25/11** (mục 3). Ghi lại cách làm: 8 migration `000114` → `000121` (đều chỉ thêm cột /
    thêm dòng / điền dữ liệu, chạy được khi code cũ còn chạy). Lệnh đúng thứ tự ở
    `deploy/CHUYEN-TEN-MIEN-ETEKSOFTS.md` Bước 2 (`git checkout origin/ban-giao-khach --
@@ -216,6 +219,13 @@ trên form); hai ghi chú chờ khách — xem mục 5.
 - "Đo đạc thông minh" trong tài liệu khách 05/11 là gì.
 - Lỗi nhóm tài khoản (chưa tái hiện được).
 - "Khách đăng ký tài khoản chưa chạy" có cùng gốc với lỗi đơn web (migration 000099) không.
+- **Đổi tên 2 mục trên menu Hàng hoá**. Tháng 12 khách hỏi "danh mục của công ty và danh mục
+  hàng hoá khác nhau thế nào", rồi hiểu nhầm đó là nơi tự gom hàng đã báo giá. Thật ra:
+  - "Danh mục của công ty" (`garage-catalog`) là bảng giá riêng của công ty: hàng chọn từ
+    kho tổng cộng với hàng tự thêm. Nút "Công ty" trên màn đơn bán lấy hàng từ đây.
+  - "Danh mục hàng hoá" (`part-categories`) chỉ là cây nhóm phân loại.
+  Đề xuất chỉ đổi chữ trên giao diện, thành "Bảng giá công ty" và "Nhóm hàng hoá". Chờ anh
+  chốt, chưa làm.
 - **Menu gọn của kho tổng** (16/10) vẫn là bản thử, anh chưa chốt. Anh bảo "về như
   cũ" thì đổi `_KHO_TONG_MENU_GON` thành `false` trong `config.php` rồi chạy lại test;
   ghi chú ở `docs/thu-nghiem-menu-gon-kho-tong.md`.
@@ -241,6 +251,8 @@ trên form); hai ghi chú chờ khách — xem mục 5.
   thiếu `<!DOCTYPE>` / charset / viewport — bọc lại thành `index.html`, đặt **một mình**
   trong thư mục tên `tan-phat-huong-dan-gara`, rồi `vercel deploy --prod --yes` trong
   thư mục đó. **Không** chạy `vercel` ở gốc repo.
+- Nhánh `vps-ubuntu-nhap` (`7cab265`, nháp chuyển sang VPS Ubuntu) **chỉ có trên máy local**,
+  chưa đẩy lên GitHub. Đang tạm gác, chờ anh nói VPS kia dùng làm gì.
 
 ## 8. Ghi nhớ của phiên trước
 
@@ -249,3 +261,6 @@ Phiên trước lưu ghi nhớ ở `C:\Users\admin\.claude\projects\C--xampp-htd
 Vài ghi nhớ ở đó đã cũ so với code: "Kế toán mới là chỗ đứng" (Phiếu thu / Phiếu chi
 đã dựng thật từ `35d6c4d`, 14/10), và IP máy chủ `103.180.138.189` (nay là
 `103.74.101.148`). Code và file này đúng hơn.
+
+Trợ lý khác (Codex, Cursor…) đọc `AGENTS.md` ở gốc repo. File đó trỏ về CLAUDE.md và file
+này, và ghi những thứ không có trong repo (`.env`, CSDL, Apache cổng 88).
