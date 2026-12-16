@@ -48,6 +48,10 @@ class PurchaseOrdersModel extends Model {
         if (!empty($loc['tu']))  $q = $q->where('purchase_orders.order_date', '>=', $loc['tu']);
         if (!empty($loc['den'])) $q = $q->where('purchase_orders.order_date', '<=', $loc['den']);
 
+        /* Lọc theo ĐỐI TƯỢNG (khách hàng / nhà cung cấp) — anh nhắn 16/12/2026:
+           "tìm theo đối tượng (khách, nhà cc..) là dùng nhiều nhất". */
+        if (!empty($loc['partner'])) $q = $q->where('purchase_orders.partner_id', '=', (int) $loc['partner']);
+
         return $q->orderBy('purchase_orders.order_date', 'DESC')
                  ->orderBy('purchase_orders.id', 'DESC')->get();
     }

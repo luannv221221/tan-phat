@@ -27,7 +27,7 @@ class GoodsIssuesModel extends Model {
         'xuat_noi_bo'   => 'Xuất dùng nội bộ',
     ];
 
-    public function getLists($type = '', $from = '', $to = ''){
+    public function getLists($type = '', $from = '', $to = '', $partnerId = 0){
         $q = $this->bangGara()
             ->select('`goods_issues`.*, `warehouses`.`name` AS warehouse_name, '
                    . '`partners`.`name` AS partner_full')
@@ -37,6 +37,10 @@ class GoodsIssuesModel extends Model {
         if ($type !== '') $q = $q->where('goods_issues.issue_type', '=', $type);
         if ($from !== '') $q = $q->where('goods_issues.issue_date', '>=', $from);
         if ($to !== '')   $q = $q->where('goods_issues.issue_date', '<=', $to);
+
+        /* Lọc theo ĐỐI TƯỢNG (khách hàng / nhà cung cấp) — anh nhắn 16/12/2026:
+           "tìm theo đối tượng (khách, nhà cc..) là dùng nhiều nhất". */
+        if ((int) $partnerId > 0) $q = $q->where('goods_issues.partner_id', '=', (int) $partnerId);
 
         return $q->orderBy('goods_issues.issue_date', 'DESC')
                  ->orderBy('goods_issues.id', 'DESC')->get();

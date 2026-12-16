@@ -21,7 +21,7 @@ class QuotationsModel extends Model {
         'rejected' => 'Từ chối',
     ];
 
-    public function getLists($status = '', $from = '', $to = ''){
+    public function getLists($status = '', $from = '', $to = '', $partnerId = 0){
         $q = $this->bangGara()
             ->select('`quotations`.*, `partners`.`name` AS customer_full')
             ->leftJoinOn('partners', 'quotations.customer_id', 'partners.id');
@@ -29,6 +29,10 @@ class QuotationsModel extends Model {
         if ($status !== '') $q = $q->where('quotations.status', '=', $status);
         if ($from !== '')   $q = $q->where('quotations.quote_date', '>=', $from);
         if ($to !== '')     $q = $q->where('quotations.quote_date', '<=', $to);
+
+        /* Lọc theo ĐỐI TƯỢNG (khách hàng / nhà cung cấp) — anh nhắn 16/12/2026:
+           "tìm theo đối tượng (khách, nhà cc..) là dùng nhiều nhất". */
+        if ((int) $partnerId > 0) $q = $q->where('quotations.customer_id', '=', (int) $partnerId);
 
         return $q->orderBy('quotations.quote_date', 'DESC')
                  ->orderBy('quotations.id', 'DESC')->get();

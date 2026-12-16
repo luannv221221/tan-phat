@@ -73,14 +73,18 @@ class Warranty extends Controller {
         $from    = isset($f['from']) ? trim($f['from']) : '';
         $to      = isset($f['to'])   ? trim($f['to'])   : '';
         $keyword = isset($f['q'])    ? trim($f['q'])    : '';
+        /* Lọc theo ĐỐI TƯỢNG — anh nhắn 16/12/2026. */
+        $partner = isset($f['partner']) ? (int) $f['partner'] : 0;
 
         $this->__data['content']['page_name']    = $this->labelMany;
-        $this->__data['content']['dataList']     = $this->__model->getLists($status, $from, $to, $keyword, $loai);
+        $this->__data['content']['dataList']     = $this->__model->getLists($status, $from, $to, $keyword, $loai, $partner);
         $this->__data['content']['filterStatus'] = $status;
         $this->__data['content']['filterLoai']   = $loai;
         $this->__data['content']['filterFrom']   = $from;
         $this->__data['content']['filterTo']     = $to;
         $this->__data['content']['filterKeyword']= $keyword;
+        $this->__data['content']['filterPartner'] = $partner;
+        $this->__data['content']['partnerDs']     = $this->__partner->getActiveTheoLoai('customer');
         $this->__data['content']['msg']          = Session::flash('msg');
         $this->__data['content']['msgError']     = Session::flash('msgError');
 

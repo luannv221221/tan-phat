@@ -200,8 +200,10 @@ class Quotations extends Controller {
         $status = isset($f['status']) && isset(QuotationsModel::$statuses[$f['status']]) ? $f['status'] : '';
         $from   = isset($f['from']) ? trim($f['from']) : '';
         $to     = isset($f['to'])   ? trim($f['to'])   : '';
+        /* Lọc theo ĐỐI TƯỢNG — anh nhắn 16/12/2026. */
+        $partner = isset($f['partner']) ? (int) $f['partner'] : 0;
 
-        $dataList = (array) $this->__model->getLists($status, $from, $to);
+        $dataList = (array) $this->__model->getLists($status, $from, $to, $partner);
 
         $this->__data['content']['page_name']    = $this->labelMany;
         $this->__data['content']['dataList']     = $dataList;
@@ -210,6 +212,8 @@ class Quotations extends Controller {
            phiếu ra mới biết. */
         $this->__data['content']['hoaDonTheoBaoGia'] =
             $this->__invoice->theoNhieuBaoGia(array_column($dataList, 'id'));
+        $this->__data['content']['filterPartner'] = $partner;
+        $this->__data['content']['partnerDs']     = $this->__partner->getActiveTheoLoai('customer');
         $this->__data['content']['filterStatus'] = $status;
         $this->__data['content']['filterFrom']   = $from;
         $this->__data['content']['filterTo']     = $to;

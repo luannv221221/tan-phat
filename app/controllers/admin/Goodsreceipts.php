@@ -80,12 +80,18 @@ class Goodsreceipts extends Controller {
         $type = isset($f['type']) && isset(GoodsReceiptsModel::$types[$f['type']]) ? $f['type'] : '';
         $from = isset($f['from']) ? trim($f['from']) : '';
         $to   = isset($f['to'])   ? trim($f['to'])   : '';
+        /* Lọc theo ĐỐI TƯỢNG — anh nhắn 16/12/2026: "tìm theo đối tượng
+           (khách, nhà cc..) là dùng nhiều nhất". */
+        $partner = isset($f['partner']) ? (int) $f['partner'] : 0;
+
 
         $this->__data['content']['page_name']  = $this->labelMany;
-        $this->__data['content']['dataList']   = $this->__model->getLists($type, $from, $to);
+        $this->__data['content']['dataList']   = $this->__model->getLists($type, $from, $to, $partner);
         $this->__data['content']['filterType'] = $type;
         $this->__data['content']['filterFrom'] = $from;
         $this->__data['content']['filterTo']   = $to;
+        $this->__data['content']['filterPartner'] = $partner;
+        $this->__data['content']['partnerDs']     = $this->__partner->getActiveTheoLoai('supplier');
         $this->__data['content']['msg']        = Session::flash('msg');
         $this->__data['content']['msgError']   = Session::flash('msgError');
 

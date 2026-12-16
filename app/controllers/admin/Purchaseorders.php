@@ -93,10 +93,15 @@ class Purchaseorders extends Controller {
         $this->baseData();
         $c = &$this->__data['content'];
         $c['page_name'] = $this->labelMany;
+        /* 'partner': lọc theo đối tượng — anh nhắn 16/12/2026 "tìm theo đối
+           tượng (khách, nhà cc..) là dùng nhiều nhất". */
         $c['loc']       = ['status' => isset($f['status']) ? $f['status'] : '',
                            'tu' => isset($f['tu']) ? $f['tu'] : '',
-                           'den' => isset($f['den']) ? $f['den'] : ''];
+                           'den' => isset($f['den']) ? $f['den'] : '',
+                           'partner' => isset($f['partner']) ? (int) $f['partner'] : 0];
         $c['dataList']  = $this->__model->getLists($c['loc']);
+        $c['filterPartner'] = $c['loc']['partner'];
+        $c['partnerDs']     = $this->__partner->getActiveTheoLoai('supplier');
 
         $this->render('layouts/admin/master_admin', $this->__data);
     }

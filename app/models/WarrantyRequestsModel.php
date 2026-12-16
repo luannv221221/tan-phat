@@ -59,7 +59,7 @@ class WarrantyRequestsModel extends Model {
         return 'kh:' . $kh . '|' . $hg;
     }
 
-    public function getLists($status = '', $from = '', $to = '', $keyword = '', $loai = ''){
+    public function getLists($status = '', $from = '', $to = '', $keyword = '', $loai = '', $partnerId = 0){
         $q = $this->bangGara()
             ->select('`warranty_requests`.*, `partners`.`name` AS partner_full')
             ->leftJoinOn('partners', 'warranty_requests.partner_id', 'partners.id');
@@ -68,6 +68,10 @@ class WarrantyRequestsModel extends Model {
         if ($loai !== '' && isset(self::$loais[$loai]))       $q = $q->where('warranty_requests.loai', '=', $loai);
         if ($from !== '') $q = $q->where('warranty_requests.received_date', '>=', $from);
         if ($to !== '')   $q = $q->where('warranty_requests.received_date', '<=', $to);
+
+        /* Lọc theo ĐỐI TƯỢNG (khách hàng / nhà cung cấp) — anh nhắn 16/12/2026:
+           "tìm theo đối tượng (khách, nhà cc..) là dùng nhiều nhất". */
+        if ((int) $partnerId > 0) $q = $q->where('warranty_requests.partner_id', '=', (int) $partnerId);
         if ($keyword !== ''){
             /* Tra thêm được theo BIỂN SỐ — thứ khách quay lại hay đọc nhất.
                So trên cột đã chuẩn hoá và chuẩn hoá luôn từ khoá, nên gõ

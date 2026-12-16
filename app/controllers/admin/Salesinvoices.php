@@ -205,12 +205,16 @@ class Salesinvoices extends Controller {
         $status = isset($f['status']) ? trim($f['status']) : '';
         $from   = isset($f['from']) ? trim($f['from']) : '';
         $to     = isset($f['to'])   ? trim($f['to'])   : '';
+        /* Lọc theo ĐỐI TƯỢNG — anh nhắn 16/12/2026. */
+        $partner = isset($f['partner']) ? (int) $f['partner'] : 0;
 
         $this->__data['content']['page_name']    = $this->labelMany;
-        $this->__data['content']['dataList']     = $this->__model->getLists($status, $from, $to);
+        $this->__data['content']['dataList']     = $this->__model->getLists($status, $from, $to, $partner);
         $this->__data['content']['filterStatus'] = $status;
         $this->__data['content']['filterFrom']   = $from;
         $this->__data['content']['filterTo']     = $to;
+        $this->__data['content']['filterPartner'] = $partner;
+        $this->__data['content']['partnerDs']     = $this->__partner->getActiveTheoLoai('customer');
         /* Cột "Thanh toán" (18/11/2026): mã QR nhỏ + nút Gửi. Tài khoản đọc MỘT lần
            cho cả trang — mọi dòng đều là hoá đơn của gara đang làm việc. */
         $this->__data['content']['cfGara']       = cau_hinh_in_an();

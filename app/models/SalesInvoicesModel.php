@@ -13,7 +13,7 @@ class SalesInvoicesModel extends Model {
     protected $_primary = 'id';
     protected $_theoGara = true;
 
-    public function getLists($status = '', $from = '', $to = ''){
+    public function getLists($status = '', $from = '', $to = '', $partnerId = 0){
         $q = $this->bangGara()
             ->select('`sales_invoices`.*, `partners`.`name` AS customer_full, '
                    . '`warehouses`.`name` AS warehouse_name')
@@ -25,6 +25,10 @@ class SalesInvoicesModel extends Model {
         }
         if ($from !== '') $q = $q->where('sales_invoices.invoice_date', '>=', $from);
         if ($to !== '')   $q = $q->where('sales_invoices.invoice_date', '<=', $to);
+
+        /* Lọc theo ĐỐI TƯỢNG (khách hàng / nhà cung cấp) — anh nhắn 16/12/2026:
+           "tìm theo đối tượng (khách, nhà cc..) là dùng nhiều nhất". */
+        if ((int) $partnerId > 0) $q = $q->where('sales_invoices.customer_id', '=', (int) $partnerId);
 
         return $q->orderBy('sales_invoices.invoice_date', 'DESC')
                  ->orderBy('sales_invoices.id', 'DESC')->get();

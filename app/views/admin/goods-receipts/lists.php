@@ -44,6 +44,18 @@
                 <input type="date" name="to" class="form-control form-control-sm" value="{{$filterTo}}"/>
             </div>
             <div class="form-group col-md-3 mb-2">
+                <label class="mb-1 small">Nhà cung cấp</label>
+                <?php /* Anh nhắn 16/12/2026: "tìm theo đối tượng (khách, nhà cc..)
+                         là dùng nhiều nhất". Ô CHỌN gõ tìm được (js-search), không
+                         gõ tay — danh sách đối tượng dài hàng trăm dòng. */ ?>
+                <select name="partner" class="form-control form-control-sm js-search" data-placeholder="— Tất cả —">
+                    <option value="">— Tất cả —</option>
+                    @foreach ($partnerDs as $pn)
+                    <option value="{{$pn['id']}}" {{(int)$filterPartner===(int)$pn['id']?'selected':''}}>{{$pn['code'].' - '.$pn['name']}}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="form-group col-md-3 mb-2">
                 <button type="submit" class="btn btn-sm btn-info"><i class="fas fa-search mr-1"></i> Lọc</button>
                 <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-sm btn-default">Xoá</a>
             </div>
