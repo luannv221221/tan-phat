@@ -186,10 +186,13 @@ $lt = $pdo->query("SELECT `id` FROM `acc_voucher_types` WHERE `loai` = 'thu' LIM
 ok(!empty($lt), 'Co san mot loai phieu thu de dung lam du lieu thu');
 
 if (!empty($lt)){
+    /* `posted` = 1: từ 16/12/2026 công nợ chỉ trừ phiếu ĐÃ GHI SỔ (migration
+       000134, khách: "chỉ ghi sổ mới được tính trừ, cộng công nợ"). Phiếu mẫu
+       của test báo cáo là phiếu đã ghi sổ; phần nháp do GhiSoPhieuThuChiTest. */
     $pv = $pdo->prepare("INSERT INTO `acc_vouchers`
             (`voucher_no`,`voucher_date`,`loai`,`vtype_id`,`partner_id`,`dt_ten`,
-             `amount`,`status`,`garage_id`,`create_at`)
-            VALUES (?,?,'thu',?,?,?,?,?,?,NOW())");
+             `amount`,`status`,`posted`,`garage_id`,`create_at`)
+            VALUES (?,?,'thu',?,?,?,?,?,1,?,NOW())");
     $pv->execute([DAU . 'PT1', $ngay, $lt, $kh, DAU . ' Khach thu', 300000, 1, $GARA]); // hieu luc
     $pv->execute([DAU . 'PT2', $ngay, $lt, $kh, DAU . ' Khach thu', 999000, 0, $GARA]); // da huy
 

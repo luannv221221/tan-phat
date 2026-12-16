@@ -123,8 +123,15 @@ $urlXuat   = _WEB_URL . '/admin/' . $routeBase . '/xuat-kho/' . $idDon;
 /* THU TIỀN THEO ĐƠN (mẫu EMB 10/12/2026, migration 000130) */
 $dsPt      = (array) (isset($phieuThu) ? $phieuThu : []);
 $tongTT    = (float) $item['total_amount'];
-$daThuTien = (float) (isset($daThu) ? $daThu : 0);
-$conThu    = max(0.0, $tongTT - $daThuTien);
+$daThuTien = (float) (isset($daThu) ? $daThu : 0);        // đã VÀO SỔ
+$choGhiSoTien = (float) (isset($choGhiSo) ? $choGhiSo : 0);  // phiếu còn nháp
+
+/* BA PHẦN CỘNG ĐỦ TỔNG: đã thu (vào sổ) + đang chờ ghi sổ (nháp) + còn phải
+   thu (chưa có phiếu nào). Phần nháp đã giữ chỗ của đơn nên không nằm trong
+   "còn phải thu" — không thì lập thêm phiếu vượt đơn rồi bị chặn lúc ghi sổ,
+   quá muộn. Nhưng nó cũng không phải "đã thu": khách 16/12/2026 "chỉ ghi sổ
+   mới được tính trừ, cộng công nợ". */
+$conThu    = max(0.0, $tongTT - $daThuTien - $choGhiSoTien);
 $quyenThu  = route('admin/phieu-thu/add') !== false;
 $khoaThu   = !$daChot ? 'Chưa chốt'
            : ($tongTT <= 0 ? 'Đơn chưa có tiền'
@@ -557,8 +564,15 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
                     <?php if ($tongTT <= 0): ?>
                     <span class="ml-auto small text-muted">Đơn chưa có tiền</span>
                     <?php else: ?>
-                    <span class="ml-auto small font-weight-bold <?php echo $conThu <= 0 ? 'text-success' : 'text-primary'; ?>">
-                        <?php echo $conThu <= 0 ? 'Đã thu đủ 100%' : 'Đã thu ' . (int) $pctThu . '%'; ?>
+                    <?php
+                    /* "Đã thu đủ" chỉ nói khi tiền đã VÀO SỔ. Lập đủ phiếu mà
+                       chưa ghi sổ thì nói đúng điều đang xảy ra, đừng báo đủ. */
+                    if ($conThu <= 0 && $choGhiSoTien <= 0){ $nhanThu = 'Đã thu đủ 100%'; $mauThu = 'text-success'; }
+                    elseif ($conThu <= 0){                   $nhanThu = 'Đã lập đủ phiếu, chờ ghi sổ'; $mauThu = 'text-warning'; }
+                    else {                                   $nhanThu = 'Đã thu ' . (int) $pctThu . '%'; $mauThu = 'text-primary'; }
+                    ?>
+                    <span class="ml-auto small font-weight-bold <?php echo e($mauThu); ?>">
+                        <?php echo e($nhanThu); ?>
                     </span>
                     <?php endif; ?>
                 </div>
@@ -571,6 +585,18 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
                 <div class="col-4"><div class="small text-muted">Đã thu</div><div class="font-weight-bold text-success" style="font-size:1.1rem"><?php echo number_format($daThuTien, 0, ',', '.'); ?></div></div>
                 <div class="col-4"><div class="small text-muted">Còn phải thu</div><div class="font-weight-bold <?php echo $conThu > 0 ? 'text-danger' : 'text-success'; ?>" style="font-size:1.1rem"><?php echo number_format($conThu, 0, ',', '.'); ?></div></div>
             </div>
+            <?php /* Tiền của phiếu thu còn NHÁP: đã giữ chỗ của đơn nhưng chưa
+                     vào sổ quỹ, chưa trừ công nợ. Nói rõ ra, không thì người
+                     xem tưởng tiền chưa về. */ ?>
+            <?php if ($choGhiSoTien > 0): ?>
+            <div class="px-3 pb-2">
+                <div class="alert alert-warning py-1 px-2 mb-0 small">
+                    <i class="fas fa-clock mr-1"></i>
+                    Đang chờ ghi sổ: <b><?php echo number_format($choGhiSoTien, 0, ',', '.'); ?> ₫</b>
+                    — phiếu thu còn ở nháp, chưa tính vào sổ quỹ và công nợ.
+                </div>
+            </div>
+            <?php endif; ?>
             <div class="px-3 pt-3">
                 <div class="d-flex align-items-center"><b>Lịch sử thu tiền</b><span class="ml-auto small text-muted"><?php echo (int) $soPtHieuLuc; ?> phiếu</span></div>
                 <?php if (empty($dsPt)): ?>

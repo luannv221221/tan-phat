@@ -318,7 +318,12 @@ class Quotations extends Controller {
            các phiếu thu gắn với đơn + tổng đã thu (chỉ phiếu hiệu lực). */
         $AV = $this->model('AccVouchersModel');
         $this->__data['content']['phieuThu']  = $AV->theoDonBan($id);
+        /* "Đã thu" = tiền ĐÃ VÀO SỔ (phiếu đã ghi sổ). Tiền của phiếu còn nháp
+           hiện riêng ở dòng "đang chờ ghi sổ" — nó đã giữ chỗ của đơn nhưng
+           chưa phải tiền trong sổ, gộp vào một con số thì kế toán đọc sai. */
         $this->__data['content']['daThu']     = $AV->daThuTheoDon($id);
+        $this->__data['content']['choGhiSo']  = max(0.0,
+            $AV->daThuTheoDon($id, null, true) - $AV->daThuTheoDon($id));
         $this->__data['content']['msg']       = Session::flash('msg');
         /* THIẾU DÒNG NÀY thì mọi lỗi của convert() / setStatus() bị nuốt im
            lặng: view có khối hiện $msgError, nhưng biến chưa bao giờ tới. */
@@ -676,7 +681,7 @@ class Quotations extends Controller {
         /* Cùng lý do với phiếu thu theo đơn (000130): phiếu thu không xoá được,
            xoá đơn là để phiếu thu trỏ vào một đơn không còn. Phiếu đã huỷ thì
            không chặn — không thế đơn có phiếu huỷ sẽ không bao giờ xoá được. */
-        if ($this->model('AccVouchersModel')->daThuTheoDon($id) > 0){
+        if ($this->model('AccVouchersModel')->daThuTheoDon($id, null, true) > 0){
             Session::flash('msgError', 'Đơn bán ' . $item['quote_no'] . ' đã có phiếu thu tiền theo đơn — huỷ các phiếu thu đó trước.');
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }

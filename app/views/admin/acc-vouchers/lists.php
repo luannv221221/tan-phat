@@ -60,6 +60,8 @@ $laThu = $loai === 'thu';
                 <label class="small mb-1">Trạng thái</label>
                 <select name="status" class="form-control form-control-sm">
                     <option value="" <?php echo $loc['status'] === '' ? 'selected' : ''; ?>>Còn hiệu lực</option>
+                    <option value="nhap" <?php echo $loc['status'] === 'nhap' ? 'selected' : ''; ?>>Nháp (chưa ghi sổ)</option>
+                    <option value="daghiso" <?php echo $loc['status'] === 'daghiso' ? 'selected' : ''; ?>>Đã ghi sổ</option>
                     <option value="0" <?php echo $loc['status'] === 0 ? 'selected' : ''; ?>>Đã huỷ</option>
                 </select>
             </div>
@@ -99,6 +101,12 @@ $laThu = $loai === 'thu';
                         <a href="{{_WEB_URL.'/admin/'.$routeBase.'/edit/'.$r['id']}}"><code>{{$r['voucher_no']}}</code></a>
                         <?php if ((int) $r['status'] !== 1): ?>
                         <span class="badge badge-secondary">đã huỷ</span>
+                        <?php elseif (empty($r['posted'])): ?>
+                        <?php /* Nháp phải nhìn ra ngay từ danh sách: khách
+                                 16/12/2026 — chỉ phiếu ghi sổ mới tính vào sổ
+                                 quỹ và công nợ, nên phiếu quên ghi sổ là tiền
+                                 "mất tích" khỏi báo cáo cho tới khi ai đó nhớ ra. */ ?>
+                        <span class="badge badge-warning">nháp</span>
                         <?php endif; ?>
                     </td>
                     <td>{{date('d/m/Y', strtotime($r['voucher_date']))}}</td>

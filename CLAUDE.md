@@ -106,6 +106,16 @@ PHP MVC tự viết, không framework (`core/`, `app/controllers|models|views`,
   hiện ở chế độ chỉ đọc nên nút Huỷ ghi sổ nằm cạnh "Về danh sách". Nút thao tác cuối dòng ở danh sách nằm
   **một hàng ngang** (lớp `o-thao-tac`). Chốt: `ThanhChonChungTuKhoTest`,
   `ThanhChonChungTuBanTest`, `NutThaoTacMotHangTest`.
+- **Phiếu thu / phiếu chi có GHI SỔ** (khách 16/12/2026: "phiếu thu, chi mà không có
+  ghi sổ là ăn cám luôn đấy em nhé", "chỉ ghi sổ mới được tính trừ, cộng công nợ").
+  Ba trạng thái: Nháp (`posted` = 0) → Đã ghi sổ (`posted` = 1) → Đã huỷ (`status` = 0).
+  **Chỉ phiếu `status` = 1 AND `posted` = 1 mới vào sổ quỹ, công nợ, báo cáo** — viết
+  truy vấn mới đọc `acc_vouchers` thì phải lọc cả hai. Phiếu đã ghi sổ KHOÁ SỬA (huỷ
+  ghi sổ trước). Chân form bày Lưu — Ghi sổ / Huỷ ghi sổ — Huỷ phiếu, cùng kiểu 4 màn
+  phiếu kho. Hai phép đếm KHÁC NHAU ở `daThuTheoDon($qid, $truId, $gomNhap)`: con số
+  trưng cho người xem chỉ tính phiếu ghi sổ, còn chỗ CHẶN lập / sửa / ghi sổ vượt đơn
+  thì `$gomNhap = true` (tiền nháp đã giữ chỗ của đơn). Migration 000134 đặt mọi phiếu
+  cũ = đã ghi sổ. Chốt: `GhiSoPhieuThuChiTest`.
 - **Chữ trên giao diện gọi đơn vị dùng hệ thống là "công ty", không phải "gara"** (khách
   25/11/2026: "gara chỉ là 1 việc của công ty"): Quản lý công ty, Mã công ty, công ty
   tổng, chủ công ty. "gara" chỉ còn ở nghĩa ngành nghề ("thiết bị gara ô tô", "Sửa chữa,

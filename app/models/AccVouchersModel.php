@@ -58,10 +58,19 @@ class AccVouchersModel extends Model {
         if (!empty($loc['den'])){      $sql .= ' AND `v`.`voucher_date` <= ?'; $bd[] = $loc['den']; }
         if (!empty($loc['vtype_id'])){ $sql .= ' AND `v`.`vtype_id` = ?';      $bd[] = (int) $loc['vtype_id']; }
 
-        /* Mặc định CHỈ phiếu hiệu lực. Phiếu huỷ vẫn xem được, nhưng phải tự
-           chọn — bày lẫn vào danh sách thường là người ta cộng nhầm. */
-        if (isset($loc['status']) && $loc['status'] !== ''){
-            $sql .= ' AND `v`.`status` = ?'; $bd[] = (int) $loc['status'];
+        /* Mặc định CHỈ phiếu hiệu lực (cả nháp lẫn đã ghi sổ). Phiếu huỷ vẫn
+           xem được, nhưng phải tự chọn — bày lẫn vào danh sách thường là người
+           ta cộng nhầm.
+
+           Hai lựa chọn thêm từ 16/12/2026, để kế toán tìm nhanh phiếu quên ghi
+           sổ: 'nhap' và 'daghiso' đều nằm trong phiếu còn hiệu lực. */
+        $tt = isset($loc['status']) ? $loc['status'] : '';
+        if ($tt === 'nhap'){
+            $sql .= ' AND `v`.`status` = 1 AND `v`.`posted` = 0';
+        } elseif ($tt === 'daghiso'){
+            $sql .= ' AND `v`.`status` = 1 AND `v`.`posted` = 1';
+        } elseif ($tt !== ''){
+            $sql .= ' AND `v`.`status` = ?'; $bd[] = (int) $tt;
         } else {
             $sql .= ' AND `v`.`status` = 1';
         }
@@ -133,6 +142,15 @@ class AccVouchersModel extends Model {
         return $this->updateById(['status' => (int) $moi, 'update_at' => date('Y-m-d H:i:s')], $id);
     }
 
+    /**
+     * GHI SỔ / HUỶ GHI SỔ. Khách 16/12/2026: "chỉ ghi sổ mới được tính trừ,
+     * cộng công nợ" — nháp là chỗ kế toán soát lại trước khi số liệu động vào
+     * sổ quỹ, công nợ và phần "đã thu" của đơn bán.
+     */
+    public function doiGhiSo($id, $ghi){
+        return $this->updateById(['posted' => $ghi ? 1 : 0, 'update_at' => date('Y-m-d H:i:s')], $id);
+    }
+
     // ===== Thu tiền theo đơn bán (anh gửi mẫu EMB 10/12/2026, migration 000130) =====
 
     /**
@@ -151,14 +169,28 @@ class AccVouchersModel extends Model {
     }
 
     /**
-     * Tổng đã thu của đơn bán $qid — CHỈ phiếu hiệu lực. $truId: bỏ một phiếu
-     * ra khỏi tổng (đang sửa chính phiếu đó thì số cũ của nó không tính).
+     * Tổng đã thu của đơn bán $qid. $truId: bỏ một phiếu ra khỏi tổng (đang sửa
+     * chính phiếu đó thì số cũ của nó không tính).
+     *
+     * $gomNhap phân biệt HAI CÂU HỎI KHÁC NHAU, đừng gộp lại:
+     *
+     *   false (mặc định) — "đơn này đã thu được bao nhiêu TIỀN THẬT VÀO SỔ?"
+     *       Chỉ phiếu đã ghi sổ. Dùng cho công nợ, cho thẻ "đã thu" của đơn.
+     *       Khách 16/12/2026: "chỉ ghi sổ mới được tính trừ, cộng công nợ".
+     *
+     *   true — "đơn này đã có bao nhiêu tiền ĐANG ĐƯỢC GIỮ CHỖ?"
+     *       Gồm cả phiếu nháp. Dùng để CHẶN LẬP TRÙNG: không tính nháp thì lập
+     *       ba phiếu nháp mỗi phiếu đủ tiền đơn rồi ghi sổ cả ba là thu gấp ba,
+     *       và người lập chỉ biết khi bấm Ghi sổ — quá muộn.
+     *
      * @return float
      */
-    public function daThuTheoDon($qid, $truId = null){
+    public function daThuTheoDon($qid, $truId = null, $gomNhap = false){
         list($dkGara, $bd) = $this->dkGara('acc_vouchers');
         $sql = 'SELECT COALESCE(SUM(`amount`), 0) AS `s` FROM `acc_vouchers`
-                 WHERE ' . $dkGara . ' AND `loai` = ? AND `status` = 1 AND `quotation_id` = ?';
+                 WHERE ' . $dkGara . ' AND `loai` = ? AND `status` = 1'
+             . ($gomNhap ? '' : ' AND `posted` = 1')
+             . ' AND `quotation_id` = ?';
         $bd[] = self::THU; $bd[] = (int) $qid;
         if ($truId !== null){ $sql .= ' AND `id` <> ?'; $bd[] = (int) $truId; }
         $r = $this->firstRaw($sql, $bd);
@@ -188,7 +220,7 @@ class AccVouchersModel extends Model {
         $bd[] = $loai; $bd[] = $tu; $bd[] = $den;
         $r = $this->firstRaw(
             'SELECT COALESCE(SUM(`amount`), 0) AS `s` FROM `acc_vouchers`
-              WHERE ' . $dkGara . ' AND `loai` = ? AND `status` = 1
+              WHERE ' . $dkGara . ' AND `loai` = ? AND `status` = 1 AND `posted` = 1
                 AND `voucher_date` BETWEEN ? AND ?', $bd);
         return (float) (isset($r['s']) ? $r['s'] : 0);
     }
@@ -203,7 +235,7 @@ class AccVouchersModel extends Model {
         $bd[] = $loai;
         $sql = 'SELECT `partner_id`, COALESCE(SUM(`amount`), 0) AS `s`
                   FROM `acc_vouchers`
-                 WHERE ' . $dkGara . ' AND `loai` = ? AND `status` = 1
+                 WHERE ' . $dkGara . ' AND `loai` = ? AND `status` = 1 AND `posted` = 1
                    AND `partner_id` IS NOT NULL';
         if ($den !== null){ $sql .= ' AND `voucher_date` <= ?'; $bd[] = $den; }
 
@@ -238,7 +270,7 @@ class AccVouchersModel extends Model {
             'SELECT DATE_FORMAT(`voucher_date`, ?) AS `ky`,
                     COALESCE(SUM(`amount`), 0) AS `s`, COUNT(*) AS `n`
                FROM `acc_vouchers`
-              WHERE ' . $dkGara . ' AND `loai` = ? AND `status` = 1
+              WHERE ' . $dkGara . ' AND `loai` = ? AND `status` = 1 AND `posted` = 1
                 AND `voucher_date` BETWEEN ? AND ?
               GROUP BY `ky` ORDER BY `ky` ASC', $bd);
     }

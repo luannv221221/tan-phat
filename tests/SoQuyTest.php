@@ -176,6 +176,11 @@ $lap = function($g, $so, $ngay, $vt, $tien, $trangThai = 1, $no = null, $co = nu
             'debit_code'  => $no !== null ? $no : $vt['no_code'],
             'credit_code' => $co !== null ? $co : $vt['co_code'],
             'kem_theo' => null, 'note' => null, 'status' => $trangThai, 'created_by' => null,
+            /* ĐÃ GHI SỔ. Sổ quỹ chỉ gồm phiếu đã ghi sổ (migration 000134,
+               khách 16/12/2026: "chỉ ghi sổ mới được tính trừ, cộng công nợ"),
+               nên phiếu mẫu của test sổ quỹ phải là phiếu đã ghi sổ. Phần
+               nháp-chưa-vào-sổ do GhiSoPhieuThuChiTest gác. */
+            'posted' => 1,
         ]);
     });
 };

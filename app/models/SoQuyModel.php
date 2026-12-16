@@ -24,8 +24,9 @@ use App\core\Model;
  * tới TRƯỚC ngày đầu kỳ. Phiếu trước ngày số dư ban đầu KHÔNG cộng: số dư ban
  * đầu là tiền thật đếm được hôm đó, đã gồm mọi thứ xảy ra trước nó.
  *
- * CHỈ PHIẾU HIỆU LỰC (`status` = 1) — phiếu không có nháp, 0 là đã huỷ; giống
- * mọi thẻ khác của Báo cáo kế toán.
+ * CHỈ PHIẾU ĐÃ GHI SỔ VÀ CÒN HIỆU LỰC (`status` = 1 AND `posted` = 1).
+ * Từ 16/12/2026 phiếu thu / chi có nháp — khách: "chỉ ghi sổ mới được tính
+ * trừ, cộng công nợ". Phiếu nháp chưa vào sổ quỹ, phiếu huỷ thì ra khỏi sổ.
  *
  * SỐ DƯ BAN ĐẦU nằm ở `garage_settings` (riêng từng gara, không đổi CSDL):
  *     so_quy_<quỹ>_so_du   số tiền
@@ -193,7 +194,8 @@ class SoQuyModel extends Model {
         $sql = 'SELECT COALESCE(SUM(CASE WHEN ' . $dkNo . ' THEN `v`.`amount` ELSE 0 END), 0) AS `thu`,
                        COALESCE(SUM(CASE WHEN ' . $dkCo . ' THEN `v`.`amount` ELSE 0 END), 0) AS `chi`
                   FROM `acc_vouchers` `v`
-                 WHERE ' . $dkGara . ' AND `v`.`status` = 1 AND `v`.`voucher_date` < ?';
+                 WHERE ' . $dkGara . ' AND `v`.`status` = 1 AND `v`.`posted` = 1
+                   AND `v`.`voucher_date` < ?';
         $bdSql = array_merge($bdNo, $bdCo, $bdGara, [$ra['tu_thuc']]);
         if ($bd['ngay'] !== null){ $sql .= ' AND `v`.`voucher_date` >= ?'; $bdSql[] = $bd['ngay']; }
         $truoc = $this->firstRaw($sql, $bdSql);
@@ -211,7 +213,7 @@ class SoQuyModel extends Model {
                     CASE WHEN ' . $dkCo . ' THEN 1 ELSE 0 END AS `ra`
                FROM `acc_vouchers` `v`
                LEFT JOIN `acc_voucher_types` `t` ON `t`.`id` = `v`.`vtype_id`
-              WHERE ' . $dkGara . ' AND `v`.`status` = 1
+              WHERE ' . $dkGara . ' AND `v`.`status` = 1 AND `v`.`posted` = 1
                 AND `v`.`voucher_date` BETWEEN ? AND ?
                 AND (' . $dkNo . ' OR ' . $dkCo . ')
               ORDER BY `v`.`voucher_date` ASC, `v`.`id` ASC',

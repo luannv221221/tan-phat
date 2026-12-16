@@ -418,13 +418,16 @@ Route::group('admin', function(){
 
    /* PHIEU THU / PHIEU CHI — hai man sinh doi, nghiep vu chung o
       AccVoucherBase. Khong co duong /delete: chung tu tien chi HUY duoc
-      (status 1 -> 0), xem ghi chu dau AccVouchersModel. */
+      (status 1 -> 0), xem ghi chu dau AccVouchersModel.
+      /ghi-so (16/12/2026): nhap <-> da ghi so. Chi phieu DA GHI SO moi vao so
+      quy, moi tru cong no, moi cong "da thu" cua don ban. */
    Route::get('phieu-thu',                 'admin/phieuthu');
    Route::get('phieu-thu/add',             'admin/phieuthu/add');
    Route::post('phieu-thu/add',            'admin/phieuthu/postAdd');
    Route::get('phieu-thu/edit/(\d+)',      'admin/phieuthu/edit/$1');
    Route::post('phieu-thu/edit/(\d+)',     'admin/phieuthu/postEdit/$1');
    Route::get('phieu-thu/huy/(\d+)',       'admin/phieuthu/huy/$1');
+   Route::get('phieu-thu/ghi-so/(\d+)',    'admin/phieuthu/ghiSo/$1');
    Route::get('phieu-thu/in/(\d+)',        'admin/phieuthu/in/$1');
    /* So du ban dau cua SO QUY (form o the So quy, Bao cao ke toan). Dat duoi
       phieu-thu chu khong duoi bao-cao-ke-toan: bao cao chi co quyen `view`,
@@ -438,6 +441,7 @@ Route::group('admin', function(){
    Route::get('phieu-chi/edit/(\d+)',      'admin/phieuchi/edit/$1');
    Route::post('phieu-chi/edit/(\d+)',     'admin/phieuchi/postEdit/$1');
    Route::get('phieu-chi/huy/(\d+)',       'admin/phieuchi/huy/$1');
+   Route::get('phieu-chi/ghi-so/(\d+)',    'admin/phieuchi/ghiSo/$1');
    Route::get('phieu-chi/in/(\d+)',        'admin/phieuchi/in/$1');
 
    /* BAO CAO KE TOAN — nam bao cao tai lieu yeu cau, gop vao mot man bon

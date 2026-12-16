@@ -36,7 +36,15 @@ $laThu = $loai === 'thu';
    ====================================================================== */
 $idPhieu     = (int) $item['id'];
 $conHieuLuc  = (int) $item['status'] === 1;
+$daGhiSo     = !empty($item['posted']);
 $quyenSua    = route('admin/' . $routeBase . '/edit/' . $idPhieu) !== false;
+
+/* Ba trạng thái từ 16/12/2026 — khách: "chỉ ghi sổ mới được tính trừ, cộng
+   công nợ". Nháp sửa thoải mái và chưa vào sổ; ghi sổ xong thì vào sổ và khoá
+   sửa; huỷ là ra khỏi mọi báo cáo. */
+if (!$conHieuLuc){      $nhanTT = 'Đã huỷ';     $mauTT = 'secondary'; }
+elseif ($daGhiSo){      $nhanTT = 'Đã ghi sổ';  $mauTT = 'success';   }
+else {                  $nhanTT = 'Nháp';       $mauTT = 'warning';   }
 $mucIn = [
     ['nhan' => 'In phiếu', 'icon' => 'fa-print', 'moi_tab' => true,
      'url' => _WEB_URL . '/admin/' . $routeBase . '/in/' . $idPhieu],
@@ -48,7 +56,7 @@ $mucIn = [
     <div class="card-header">
         <h3 class="card-title"><i class="fas fa-receipt mr-2"></i>{{$page_name}}</h3>
         <div class="card-tools">
-            <span class="badge badge-<?php echo $conHieuLuc ? 'success' : 'secondary'; ?> p-2"><?php echo $conHieuLuc ? 'Còn hiệu lực' : 'Đã huỷ'; ?></span>
+            <span class="badge badge-<?php echo e($mauTT); ?> p-2"><?php echo e($nhanTT); ?></span>
         </div>
     </div>
     <div class="card-body py-2 border-bottom d-flex flex-wrap align-items-center" style="gap:8px">
@@ -213,29 +221,35 @@ $mucIn = [
             </div>
         </div>
         <div class="card-footer d-flex flex-wrap align-items-center" style="gap:.5rem">
-            <?php if ((int) $item['status'] === 1): ?>
-            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu phiếu</button>
-            <?php endif; ?>
-            <?php /* HUỶ, KHÔNG XOÁ: chứng từ tiền mà biến mất thì báo cáo hôm qua
-                     khác hôm nay và không ai giải thích được.
-
-                     16/12/2026 — TRẢ LẠI THÀNH NÚT. Đợt 10/12 gom hai nút này vào
-                     ô chọn trạng thái; khách báo "phiếu thu phiếu chi mất nút ghi
-                     sổ" vì chân phiếu chỉ còn mỗi nút Lưu. Cùng lý do anh đã chốt
-                     cho phiếu kho: việc chốt chứng từ phải thấy ngay, đừng giấu
-                     sau một ô chọn phải bấm hai lần. */ ?>
             <?php
-            /* Dùng chung helper với 4 màn phiếu kho. $daGhi ở đây mang nghĩa
-               "phiếu đang còn hiệu lực": còn hiệu lực thì nút là Huỷ phiếu (đỏ,
-               có hỏi lại), đã huỷ thì nút là Bỏ huỷ (xanh, không hỏi).
+            /* BA VIỆC ĐỨNG CẠNH NHAU: Lưu — Ghi sổ / Huỷ ghi sổ — Huỷ phiếu.
+               Khách 16/12/2026: "phiếu thu, chi mà không có ghi sổ là ăn cám
+               luôn đấy em nhé", "chỉ ghi sổ mới được tính trừ, cộng công nợ".
+               Cùng cách bày với 4 màn phiếu kho anh đã chốt cùng ngày.
 
-               Dựng URL và câu hỏi bằng PHP rồi đưa vào helper, thay vì viết
-               thẳng thẻ a với dấu ngoặc nhọn kép trong thuộc tính. */
+               Phiếu ĐÃ GHI SỔ không sửa được, nên không hiện nút Lưu — muốn sửa
+               thì huỷ ghi sổ trước, việc đó để lại dấu còn sửa lén thì không.
+
+               Dựng URL và câu hỏi bằng PHP rồi đưa vào helper: đừng viết thẳng
+               thẻ a với dấu ngoặc nhọn kép trong thuộc tính (xem CLAUDE.md). */
+            $urlGhiSo = _WEB_URL . '/admin/' . $routeBase . '/ghi-so/' . $idPhieu;
+            $hoiGhiSo = $daGhiSo
+                ? 'Huỷ ghi sổ ' . $item['voucher_no'] . '? Phiếu về nháp và thôi tính vào sổ quỹ, công nợ.'
+                : 'Ghi sổ ' . $item['voucher_no'] . '? Phiếu bắt đầu tính vào sổ quỹ, công nợ và sẽ khoá sửa.';
+
             $urlHuy = _WEB_URL . '/admin/' . $routeBase . '/huy/' . $idPhieu;
             $hoiHuy = $conHieuLuc
                 ? 'Huỷ phiếu ' . $item['voucher_no'] . '? Phiếu vẫn còn trong danh sách nhưng không tính vào báo cáo nữa.'
                 : '';
             ?>
+            <?php if ($conHieuLuc && !$daGhiSo): ?>
+            <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu phiếu</button>
+            <?php endif; ?>
+            <?php if ($conHieuLuc): ?>
+            {!! nut_ghi_so($daGhiSo, $urlGhiSo, $hoiGhiSo, $quyenSua) !!}
+            <?php endif; ?>
+            <?php /* HUỶ, KHÔNG XOÁ: chứng từ tiền mà biến mất thì báo cáo hôm qua
+                     khác hôm nay và không ai giải thích được. */ ?>
             {!! nut_ghi_so($conHieuLuc, $urlHuy, $hoiHuy, $quyenSua, ['huy' => 'Huỷ phiếu', 'ghi' => 'Bỏ huỷ']) !!}
             <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default ml-auto">Quay lại</a>
         </div>

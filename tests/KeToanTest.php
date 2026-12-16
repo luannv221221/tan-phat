@@ -219,6 +219,9 @@ $idPT  = $V->add([
     'dt_ten' => 'ZZKT Nguoi nop tien', 'dt_diachi' => null, 'ly_do' => 'ZZKT thu thu',
     'amount' => 1500000, 'debit_code' => $vt['no_code'], 'credit_code' => $vt['co_code'],
     'kem_theo' => '01', 'note' => null, 'status' => 1, 'created_by' => null,
+    /* ĐÃ GHI SỔ: từ 16/12/2026 chỉ phiếu ghi sổ mới vào tổng thu / công nợ
+       (migration 000134). Phần nháp do GhiSoPhieuThuChiTest gác. */
+    'posted' => 1,
 ]);
 $p = $pdo->query("SELECT * FROM acc_vouchers WHERE id = $idPT")->fetch(PDO::FETCH_ASSOC);
 ok(!empty($p) && (int) $p['garage_id'] === $gA, 'Phieu mang gara cua nguoi lap');

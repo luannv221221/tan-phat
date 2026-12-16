@@ -253,7 +253,17 @@ $r = $get("quotations/edit/$bg");
 foreach ($ds as $p) ok(mb_strpos($r['body'], $p['voucher_no']) !== false, 'Lich su thu tien liet ke ' . $p['voucher_no']);
 ok(mb_strpos($r['body'], 'Tiền mặt') !== false && mb_strpos($r['body'], 'Chuyển khoản') !== false,
    'Lich su ghi hinh thuc: Tien mat / Chuyen khoan');
-ok(mb_strpos($r['body'], 'Đã thu đủ') !== false, 'The bao "Da thu du"');
+/* 16/12/2026 — phiếu lập ra còn NHÁP (migration 000134). Lập đủ phiếu thì đơn
+   không nhận thêm phiếu nữa, nhưng chưa gọi là "đã thu đủ": tiền chưa vào sổ,
+   chưa trừ công nợ. Ghi sổ cả hai phiếu rồi mới đủ. */
+ok(mb_strpos($r['body'], 'Đã lập đủ phiếu, chờ ghi sổ') !== false,
+   'Lap du phieu nhung chua ghi so -> the bao "cho ghi so", khong bao da thu du');
+ok(mb_strpos($r['body'], 'Đang chờ ghi sổ') !== false, 'The noi ro so tien dang cho ghi so');
+
+foreach ($ds as $p) $get('phieu-thu/ghi-so/' . (int) $p['id']);
+$r = $get("quotations/edit/$bg");
+ok(mb_strpos($r['body'], 'Đã thu đủ') !== false, 'Ghi so ca hai phieu -> the bao "Da thu du"');
+ok(mb_strpos($r['body'], 'Đang chờ ghi sổ') === false, 'Ghi so xong thi het dong cho ghi so');
 ok(strpos($r['body'], 'phieu-thu/add?don_ban=' . $bg) === false, 'Da thu du: Thu tien nhanh khoa lai');
 
 $r = $get("phieu-thu/add?don_ban=$bg");

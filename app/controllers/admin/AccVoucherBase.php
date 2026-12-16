@@ -102,13 +102,23 @@ abstract class AccVoucherBase extends Controller {
             'den'      => !empty($f['den']) ? $f['den'] : date('Y-m-t'),
             'vtype_id' => !empty($f['vtype_id']) ? (int) $f['vtype_id'] : 0,
             'keyword'  => isset($f['keyword']) ? trim($f['keyword']) : '',
-            'status'   => isset($f['status']) && $f['status'] !== '' ? (int) $f['status'] : '',
+            /* '' = còn hiệu lực (mặc định), 'nhap' / 'daghiso' = lọc thêm theo
+               ghi sổ, số = lọc theo cột status như cũ. Chỉ nhận đúng bốn giá
+               trị này, không truyền thẳng chữ người dùng gõ xuống model. */
+            'status'   => in_array(isset($f['status']) ? $f['status'] : '', ['nhap', 'daghiso'], true)
+                        ? $f['status']
+                        : (isset($f['status']) && $f['status'] !== '' ? (int) $f['status'] : ''),
         ];
 
         $ds = $this->__model->getLists($this->loai, $loc);
 
+        /* Tổng tiền của danh sách: CHỈ phiếu đã ghi sổ (16/12/2026). Phiếu nháp
+           chưa vào sổ quỹ, cộng nó vào đây thì con số dưới bảng không khớp với
+           bất kỳ báo cáo nào. */
         $tong = 0.0;
-        foreach ($ds as $r) if ((int) $r['status'] === 1) $tong += (float) $r['amount'];
+        foreach ($ds as $r){
+            if ((int) $r['status'] === 1 && !empty($r['posted'])) $tong += (float) $r['amount'];
+        }
 
         $c = &$this->__data['content'];
         $c['page_name']   = $this->labelMany;
@@ -230,6 +240,14 @@ abstract class AccVoucherBase extends Controller {
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . (int) $id); return;
         }
 
+        /* PHIẾU ĐÃ GHI SỔ CŨNG KHÔNG SỬA (16/12/2026). Số đã vào sổ quỹ và
+           công nợ rồi; đổi sau lưng thì báo cáo hôm qua khác hôm nay. Muốn sửa
+           thì huỷ ghi sổ trước — việc đó để lại dấu, còn sửa lén thì không. */
+        if (!empty($item['posted'])){
+            Session::flash('msgError', 'Phiếu đã ghi sổ thì không sửa được. Bấm "Huỷ ghi sổ" trước nếu cần sửa.');
+            $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . (int) $id); return;
+        }
+
         $data = $this->buildData((int) $id);
         $loi  = $this->kiemTra($data, (int) $id);
 
@@ -280,6 +298,51 @@ abstract class AccVoucherBase extends Controller {
             ? 'Đã bỏ huỷ ' . $item['voucher_no'] . ' — phiếu tính lại vào báo cáo.'
             : 'Đã huỷ ' . $item['voucher_no'] . ' — phiếu không còn tính vào báo cáo.');
         $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . (int) $id);
+    }
+
+    // ================= Ghi sổ / huỷ ghi sổ =================
+
+    /**
+     * Khách 16/12/2026: "phiếu thu, chi mà không có ghi sổ là ăn cám luôn đấy
+     * em nhé — chỉ ghi sổ mới được tính trừ, cộng công nợ".
+     *
+     * Nháp thì sửa thoải mái và KHÔNG vào sổ. Ghi sổ xong mới vào sổ quỹ, mới
+     * trừ công nợ, mới cộng "đã thu" của đơn bán — và khoá sửa.
+     */
+    public function ghiSo($id){
+        $item = $this->layPhieu($id);
+        if (empty($item)) return;
+
+        if (!route('admin/' . $this->routeBase . '/edit/' . (int) $id)){
+            $this->__response->redirect('admin/khong-co-quyen'); return;
+        }
+
+        $ve  = 'admin/' . $this->routeBase . '/edit/' . (int) $id;
+        $ghi = empty($item['posted']);          // đang nháp -> ghi sổ; đã ghi -> huỷ ghi sổ
+
+        /* Phiếu đã huỷ thì không ghi sổ: nó đã nằm ngoài mọi báo cáo. */
+        if ($ghi && (int) $item['status'] !== 1){
+            Session::flash('msgError', 'Phiếu đã huỷ thì không ghi sổ được. Bỏ huỷ trước.');
+            $this->__response->redirect($ve); return;
+        }
+
+        /* GHI SỔ một phiếu gắn đơn bán: lúc nó còn nháp, đơn có thể đã được thu
+           đủ bằng phiếu khác — ghi sổ lúc đó là đơn thu hai lần. Cùng lý do với
+           chỗ bỏ huỷ ở trên. */
+        if ($ghi && !empty($item['quotation_id'])){
+            $don = $this->donBanDeThu((int) $item['quotation_id'], (int) $id, false);
+            if (!is_string($don) && (float) $item['amount'] > $don['con']){
+                Session::flash('msgError', 'Không ghi sổ được ' . $item['voucher_no'] . ': '
+                    . $this->loiVuotDon($don) . ' Huỷ bớt phiếu thu khác của đơn trước nếu cần.');
+                $this->__response->redirect($ve); return;
+            }
+        }
+
+        $this->__model->doiGhiSo($id, $ghi);
+        Session::flash('msg', $ghi
+            ? 'Đã ghi sổ ' . $item['voucher_no'] . ' — phiếu tính vào sổ quỹ và công nợ.'
+            : 'Đã huỷ ghi sổ ' . $item['voucher_no'] . ' — phiếu về nháp, chưa tính vào sổ quỹ và công nợ.');
+        $this->__response->redirect($ve);
     }
 
     // ================= In =================
@@ -401,7 +464,12 @@ abstract class AccVoucherBase extends Controller {
             return 'Đơn bán ' . $don['quote_no'] . ' chưa chốt — bấm "Chấp nhận" trước rồi mới thu tiền theo đơn.';
         }
         $tong  = (float) $don['total_amount'];
-        $daThu = $this->__model->daThuTheoDon((int) $qid, $truId);
+        /* GOM CẢ NHÁP khi tính phần còn phải thu: hàm này chỉ dùng để CHẶN lập
+           / sửa / ghi sổ vượt đơn. Tiền nháp đã giữ chỗ của đơn rồi — không
+           tính nó thì lập được nhiều phiếu nháp cùng đủ tiền đơn, và người lập
+           chỉ phát hiện khi bấm Ghi sổ. Con số "đã thu" trưng cho người xem thì
+           ngược lại, chỉ tính phiếu đã ghi sổ (xem daThuTheoDon). */
+        $daThu = $this->__model->daThuTheoDon((int) $qid, $truId, true);
         return ['don' => $don, 'tong' => $tong, 'da_thu' => $daThu, 'con' => max(0.0, $tong - $daThu)];
     }
 
