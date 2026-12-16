@@ -77,6 +77,11 @@
                         <i class="fas {{!empty($errors) ? 'fa-exclamation-circle' : 'fa-check-circle'}} mr-1"></i> {{$msg}}
                     </div>
                     @endif
+                    @if (!empty($msgError))
+                    <div class="alert alert-danger">
+                        <i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}
+                    </div>
+                    @endif
                     <div class="form-row">
                         <div class="form-group col-md-4">
                             <label>Mã <span class="text-danger">*</span></label>

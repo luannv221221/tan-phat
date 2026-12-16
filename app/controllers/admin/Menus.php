@@ -219,7 +219,7 @@ class Menus extends Controller {
     private function flashErr($back){
         Session::flash('errors', $this->__request->error());
         Session::flash('old', $this->__request->getFields());
-        Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+        Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
         $this->__response->redirect('admin/' . $this->routeBase . '/' . $back);
     }
 }

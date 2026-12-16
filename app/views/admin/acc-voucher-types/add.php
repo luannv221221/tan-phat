@@ -19,7 +19,10 @@ $gt = function($k, $mac = '') use ($old){
         <?php echo csrf_field(); ?>
         <div class="card-body">
             @if (!empty($msg))
-            <div class="alert alert-danger">{{$msg}}</div>
+            <div class="alert alert-success">{{$msg}}</div>
+            @endif
+            @if (!empty($msgError))
+            <div class="alert alert-danger">{{$msgError}}</div>
             @endif
 
             <div class="form-row">

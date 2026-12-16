@@ -6,7 +6,10 @@
         <p class="auth-sub">Nhập tài khoản để vào hệ thống quản trị</p>
 
         @if (!empty($msg))
-        <div class="alert alert-danger">{{$msg}}</div>
+        <div class="alert alert-success">{{$msg}}</div>
+        @endif
+        @if (!empty($msgError))
+        <div class="alert alert-danger">{{$msgError}}</div>
         @endif
 
         <form action="" method="post">

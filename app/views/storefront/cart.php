@@ -8,7 +8,10 @@
     @if (!empty($msg))
     <div class="alert alert-success">{{$msg}}</div>
     @endif
-    {!! !empty($errors['cart']) ? '<div class="alert alert-danger">'.e($errors['cart']).'</div>' : '' !!}
+    @if (!empty($msgError))
+    <div class="alert alert-danger">{{$msgError}}</div>
+    @endif
+    {!! !empty($errors['cart']) ? '<div class="alert alert-success">'.e($errors['cart']).'</div>' : '' !!}
     {!! !empty($errors['name']) ? '<div class="alert alert-danger">'.e($errors['name']).'</div>' : '' !!}
     {!! !empty($errors['phone']) ? '<div class="alert alert-danger">'.e($errors['phone']).'</div>' : '' !!}
 

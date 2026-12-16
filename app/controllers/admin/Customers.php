@@ -291,7 +291,7 @@ class Customers extends Controller {
             'province_code' => !empty($f['province_code']) ? (int) $f['province_code'] : '',
             'ward_code'     => !empty($f['ward_code']) ? (int) $f['ward_code'] : '',
         ]);
-        Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+        Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
         $this->__response->redirect('admin/' . $this->routeBase . '/' . $back);
     }
 }

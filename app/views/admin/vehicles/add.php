@@ -2,7 +2,10 @@
 <form action="" method="post">
     <?php echo csrf_field(); ?>
     @if (!empty($msg))
-    <div class="alert alert-danger"><i class="fas fa-exclamation-circle mr-1"></i> {{$msg}}</div>
+    <div class="alert alert-success"><i class="fas fa-exclamation-circle mr-1"></i> {{$msg}}</div>
+    @endif
+    @if (!empty($msgError))
+    <div class="alert alert-danger"><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
     @endif
     <?php /* Khai xe từ màn Đối tượng / Khách hàng: lưu xong quay về đúng khách đó */ ?>
     @if ($ve === 'partner' || $ve === 'customer')

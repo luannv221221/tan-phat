@@ -9,7 +9,10 @@ $isPub = isset($old['is_published']) ? !empty($old['is_published']) : ((int) $it
             <?php echo csrf_field(); ?>
             <div class="card-body">
                 @if (!empty($msg))
-                <div class="alert alert-danger"><i class="fas fa-exclamation-circle mr-1"></i> {{$msg}}</div>
+                <div class="alert alert-success"><i class="fas fa-exclamation-circle mr-1"></i> {{$msg}}</div>
+                @endif
+                @if (!empty($msgError))
+                <div class="alert alert-danger"><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
                 @endif
                 <div class="form-row">
                     <div class="form-group col-md-8">

@@ -29,7 +29,10 @@ $selType = !empty($old['type']) ? $old['type'] : 'nhap_mua';
     <?php echo csrf_field(); ?>
 
     @if (!empty($msg))
-    <div class="alert alert-danger"><i class="fas fa-exclamation-circle mr-1"></i> {{$msg}}</div>
+    <div class="alert alert-success"><i class="fas fa-exclamation-circle mr-1"></i> {{$msg}}</div>
+    @endif
+    @if (!empty($msgError))
+    <div class="alert alert-danger"><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
     @endif
 
     <div class="card card-outline card-primary">

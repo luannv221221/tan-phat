@@ -4,7 +4,10 @@
     <form action="" method="post">
         <?php echo csrf_field(); ?>
         @if (!empty($msg))
-        <div class="alert alert-danger text-center">{{$msg}}</div>
+        <div class="alert alert-success text-center">{{$msg}}</div>
+        @endif
+        @if (!empty($msgError))
+        <div class="alert alert-danger text-center">{{$msgError}}</div>
         @endif
 
         <div class="form-group">

@@ -175,7 +175,7 @@ class Insurers extends Controller {
     private function flash($loi, $back){
         Session::flash('errors', $loi);
         Session::flash('old', $this->__request->getFields());
-        Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+        Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
         $this->__response->redirect('admin/' . $this->routeBase . '/' . $back);
     }
 }

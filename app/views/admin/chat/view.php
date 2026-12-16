@@ -1,6 +1,9 @@
 @if (!empty($msg))
 <div class="alert alert-success alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-check-circle mr-1"></i> {{$msg}}</div>
 @endif
+@if (!empty($msgError))
+<div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-check-circle mr-1"></i> {{$msgError}}</div>
+@endif
 
 <?php
 /* TỰ NHẬN TIN, KHÔNG PHẢI F5 — khách báo 26/11/2026 "cái chat cứ phải f5 mới

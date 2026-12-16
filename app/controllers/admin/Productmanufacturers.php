@@ -80,7 +80,7 @@ class Productmanufacturers extends Controller {
         if ($data['slug'] === ''){
             Session::flash('errors', ['slug' => 'Không tự sinh được đường dẫn từ tên này. Vui lòng nhập slug thủ công.']);
             Session::flash('old', $this->__request->getFields());
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             $this->__response->redirect('admin/' . $this->routeBase . '/add');
             return;
         }
@@ -102,7 +102,7 @@ class Productmanufacturers extends Controller {
         if (!empty($this->__model->findBySlug($data['slug']))){
             Session::flash('errors', ['slug' => 'Đường dẫn (slug) này đã tồn tại']);
             Session::flash('old', $this->__request->getFields());
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             $this->__response->redirect('admin/' . $this->routeBase . '/add');
             return;
         }
@@ -158,7 +158,7 @@ class Productmanufacturers extends Controller {
         if ($data['slug'] === ''){
             Session::flash('errors', ['slug' => 'Không tự sinh được đường dẫn từ tên này. Vui lòng nhập slug thủ công.']);
             Session::flash('old', $this->__request->getFields());
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id);
             return;
         }
@@ -225,7 +225,7 @@ class Productmanufacturers extends Controller {
     private function flashErrors(){
         Session::flash('errors', $this->__request->error());
         Session::flash('old', $this->__request->getFields());
-        Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+        Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
     }
 
     /** Gom dữ liệu từ form. */

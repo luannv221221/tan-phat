@@ -8,7 +8,10 @@
         @if (!empty($msg))
         <div class="alert alert-success">{{$msg}}</div>
         @endif
-        {!! !empty($errors['login']) ? '<div class="alert alert-danger">'.e($errors['login']).'</div>' : '' !!}
+        @if (!empty($msgError))
+        <div class="alert alert-danger">{{$msgError}}</div>
+        @endif
+        {!! !empty($errors['login']) ? '<div class="alert alert-success">'.e($errors['login']).'</div>' : '' !!}
 
         <form method="post" action="{{_WEB_URL}}/thanh-vien/dang-nhap">
             <?php echo csrf_field(); ?>

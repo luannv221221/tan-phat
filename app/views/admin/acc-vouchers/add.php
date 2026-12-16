@@ -25,7 +25,10 @@ $laThu = $loai === 'thu';
         <?php echo csrf_field(); ?>
         <div class="card-body">
             @if (!empty($msg))
-            <div class="alert alert-danger">{{$msg}}</div>
+            <div class="alert alert-success">{{$msg}}</div>
+            @endif
+            @if (!empty($msgError))
+            <div class="alert alert-danger">{{$msgError}}</div>
             @endif
 
             <?php /* THU TIỀN THEO ĐƠN BÁN (mẫu EMB anh gửi 10/12/2026) — mở từ

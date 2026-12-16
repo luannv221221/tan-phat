@@ -19,6 +19,9 @@ $err = function ($key) use ($errors) {
     @if (!empty($msg))
     <div class="alert alert-success">{{$msg}}</div>
     @endif
+    @if (!empty($msgError))
+    <div class="alert alert-danger">{{$msgError}}</div>
+    @endif
 
     <form method="post" action="{{_WEB_URL}}/thanh-vien" style="max-width:640px">
         <?php echo csrf_field(); ?>

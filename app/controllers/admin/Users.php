@@ -186,7 +186,7 @@ class Users extends Controller{
         }else{
 
             Session::flash('errors', $errors);
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             Session::flash('old', $this->__request->getFields());
             $this->__response->redirect();
         }
@@ -302,7 +302,7 @@ class Users extends Controller{
         }else{
 
             Session::flash('errors', $errors);
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             Session::flash('old', $this->__request->getFields());
             $this->__response->redirect();
         }

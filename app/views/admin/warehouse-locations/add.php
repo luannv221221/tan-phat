@@ -10,6 +10,9 @@ $oldPar  = !empty($old['parent_id']) ? (int) $old['parent_id'] : 0;
 @if (!empty($msg))
 <div class="alert alert-warning alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button>{{$msg}}</div>
 @endif
+@if (!empty($msgError))
+<div class="alert alert-warning alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button>{{$msgError}}</div>
+@endif
 
 <form action="{{_WEB_URL.'/admin/'.$routeBase.'/add'}}" method="post">
     <?php echo csrf_field(); ?>

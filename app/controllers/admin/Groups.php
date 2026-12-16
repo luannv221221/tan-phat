@@ -103,7 +103,7 @@ class Groups extends Controller{
         if ($hopLe && isset($f['name'])
             && $this->__groupModel->trungTen($f['name'], $g)){
             Session::flash('errors', ['name' => 'Công ty đã có nhóm tên "' . trim($f['name']) . '" — đặt tên khác.']);
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             Session::flash('old', $f);
             $this->__response->redirect('admin/groups/add');
             return;
@@ -126,7 +126,7 @@ class Groups extends Controller{
         }else{
             $errors = $this->__request->error();
             Session::flash('errors', $errors);
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             Session::flash('old', $this->__request->getFields());
             $this->__response->redirect();
         }
@@ -176,7 +176,7 @@ class Groups extends Controller{
         if ($hopLe && isset($f['name'])
             && $this->__groupModel->trungTen($f['name'], $this->__groupModel->garaCua($id), (int) $id)){
             Session::flash('errors', ['name' => 'Công ty đã có nhóm tên "' . trim($f['name']) . '" — đặt tên khác.']);
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             Session::flash('old', $f);
             $this->__response->redirect();
             return;
@@ -197,7 +197,7 @@ class Groups extends Controller{
 
             $errors = $this->__request->error();
             Session::flash('errors', $errors);
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             Session::flash('old', $this->__request->getFields());
         }
 

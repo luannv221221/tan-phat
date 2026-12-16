@@ -23,7 +23,10 @@ class Auth extends Controller{
         $this->__data['page_title'] = 'Đăng nhập hệ thống';
 
         //Lấy dữ liệu từ flash data
-        $this->__data['content']['msg'] = Session::flash('msg');
+        $this->__data['content']['msg']      = Session::flash('msg');
+        /* Màn đăng nhập chỉ có tin xấu (sai mật khẩu, tài khoản bị khoá) —
+           đi đường msgError để khỏi lẫn với khung xanh báo thành công. */
+        $this->__data['content']['msgError'] = Session::flash('msgError');
         $this->__data['content']['errors'] = Session::flash('errors');
 
 
@@ -64,7 +67,7 @@ class Auth extends Controller{
                cần biết vì sao không vào được, mà kẻ đoán mò thì đã phải có mật
                khẩu đúng mới tới được câu này. */
             if (!empty($dataUser) && !tai_khoan_dang_bat($dataUser)){
-                Session::flash('msg', 'Tài khoản của bạn đã bị tắt. Liên hệ quản trị Tân Phát.');
+                Session::flash('msgError', 'Tài khoản của bạn đã bị tắt. Liên hệ quản trị Tân Phát.');
                 $this->__response->redirect('dang-nhap');
             }
 
@@ -72,7 +75,7 @@ class Auth extends Controller{
                không cho vào. Kiểm SAU khi đúng mật khẩu — kiểm trước là để lộ
                cho người đoán mò biết email nào có tồn tại. */
             if (!empty($dataUser) && !tai_khoan_co_gara($dataUser)){
-                Session::flash('msg', 'Tài khoản chưa được gán công ty, hoặc công ty đang bị khoá. Liên hệ quản trị Tân Phát.');
+                Session::flash('msgError', 'Tài khoản chưa được gán công ty, hoặc công ty đang bị khoá. Liên hệ quản trị Tân Phát.');
                 $this->__response->redirect('dang-nhap');
             }
 
@@ -120,7 +123,7 @@ class Auth extends Controller{
                 }
 
             }else{
-                Session::flash('msg', 'Email hoặc mật khẩu không chính xác');
+                Session::flash('msgError', 'Email hoặc mật khẩu không chính xác');
                 //$this->__response->redirect();
             }
 
@@ -128,7 +131,7 @@ class Auth extends Controller{
         }else{
             $errors = $this->__request->error();
             Session::flash('errors', $errors);
-            Session::flash('msg', 'Vui lòng kiểm tra các lỗi bên dưới');
+            Session::flash('msgError', 'Vui lòng kiểm tra các lỗi bên dưới');
             //$this->__response->redirect();
         }
 

@@ -14,7 +14,10 @@
     </div>
     @endif
     @if (!empty($msg))
-    <div class="alert alert-danger"><i class="fas fa-exclamation-circle mr-1"></i> {{$msg}}</div>
+    <div class="alert alert-success"><i class="fas fa-exclamation-circle mr-1"></i> {{$msg}}</div>
+    @endif
+    @if (!empty($msgError))
+    <div class="alert alert-danger"><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
     @endif
     @if (!empty($tu))
     <div class="alert alert-info"><i class="fas fa-redo mr-1"></i> Lập tiếp từ phiếu <b>{{$tu['request_no']}}</b> — đã điền sẵn khách và xe của lần trước.</div>
