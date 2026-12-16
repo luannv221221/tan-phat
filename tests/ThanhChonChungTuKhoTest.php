@@ -10,8 +10,13 @@
  * Phiếu nhập kho, Phiếu xuất kho, Điều chuyển kho, Kiểm kê, Đơn mua.
  *
  * ĐIỀU TEST NÀY GÁC:
- *   1. Mỗi màn có menu "Thao tác" (menu_thao_tac) + Ô CHỌN trạng thái
- *      (o_chon_trang_thai) in bằng {!! !!} — không còn hàng nút rời.
+ *   1. Mỗi màn có menu "Thao tác" (menu_thao_tac) in bằng {!! !!}.
+ *
+ *      ĐỔI 16/12/2026: bốn màn PHIẾU KHO không còn ô chọn trạng thái nữa. Anh
+ *      nhắn: "phần ghi sổ này để nút như cũ đi, cái ghi sổ nó quan trọng lắm,
+ *      chỉ có lưu, ghi sổ, huỷ ghi sổ nên cho nó cạnh nhau". Nay ba việc đó
+ *      đứng cạnh nhau ở chân form, ghi sổ vẽ bằng nut_ghi_so(). Đơn mua GIỮ
+ *      ô chọn vì còn Chốt / Mở lại / Khai serial / Tạo phiếu nhập.
  *   2. Không còn nút Ghi sổ / Huỷ ghi sổ / Chốt / Mở lại / Xoá / Khai serial
  *      đứng rời ngoài ô chọn / menu.
  *   3. Hành vi giữ y hệt: đúng URL post / unpost / chot / mo-lai / delete /
@@ -46,10 +51,13 @@ foreach ($manKho as $duong => $hoi){
     $src = codeOnly($goc . $f);
 
     ok(strpos($src, '{!! menu_thao_tac(') !== false, "$f: co menu Thao tac (menu_thao_tac in bang {!! !!})");
-    ok(strpos($src, '{!! o_chon_trang_thai(') !== false, "$f: trang thai la O CHON (o_chon_trang_thai in bang {!! !!})");
-    ok(!preg_match('~<\?php\s+echo\s+(menu_thao_tac|o_chon_trang_thai)~', $src), "$f: khong in helper bang <?php echo (SecurityTest)");
+    ok(strpos($src, '{!! nut_ghi_so(') !== false, "$f: Ghi so la NUT canh nut Luu (nut_ghi_so in bang {!! !!})");
+    ok(strpos($src, '{!! o_chon_trang_thai(') === false, "$f: KHONG con o chon trang thai (anh doi y 16/12/2026)");
+    ok(!preg_match('~<\?php\s+echo\s+(menu_thao_tac|o_chon_trang_thai|nut_ghi_so)~', $src), "$f: khong in helper bang <?php echo (SecurityTest)");
 
-    ok(!preg_match('~<a\b[^>]*/(post|unpost)/~', $src), "$f: KHONG con nut Ghi so / Huy ghi so roi ngoai o chon");
+    /* Nút ghi sổ do nut_ghi_so() vẽ ra (thẻ <a> tới /post/ hoặc /unpost/), nên
+       không còn cấm thẻ đó nữa — chỉ cấm view TỰ viết tay thẻ <a> ghi sổ. */
+    ok(!preg_match('~<a\b[^>]*href="[^"]*/(post|unpost)/~', $src), "$f: khong tu viet tay the <a> ghi so (dung nut_ghi_so)");
     ok(!preg_match('~<a\b[^>]*/delete/~', $src), "$f: KHONG con nut Xoa roi ngoai menu");
 
     ok(strpos($src, "'/post/'") !== false && strpos($src, "'/unpost/'") !== false,
@@ -162,6 +170,12 @@ $oChon = function($b){
 $dem = function($chuoi, $duong, $hd, $id){
     return preg_match_all('~/admin/' . preg_quote($duong, '~') . '/' . preg_quote($hd, '~') . '/' . (int) $id . '(?!\d)~', $chuoi);
 };
+/* Thẻ <a> của nút Ghi sổ / Huỷ ghi sổ do nut_ghi_so() vẽ ra */
+$nutGhiSo = function($b, $duong, $hd, $id){
+    $re = '~<a href="[^"]*/admin/' . preg_quote($duong, '~') . '/' . preg_quote($hd, '~') . '/' . (int) $id
+        . '"[^>]*class="btn [^"]*"[^>]*>.*?</a>~s';
+    return preg_match($re, $b, $m) ? $m[0] : null;
+};
 $luaChon = function($chon, $duong, $hd, $id){
     return preg_match('~<option value="[^"]*/admin/' . preg_quote($duong, '~') . '/' . preg_quote($hd, '~') . '/' . (int) $id . '"([^>]*)>~', $chon, $m)
         ? $m[1] : null;
@@ -196,12 +210,14 @@ try {
         $mn = $menu($b);
         $oc = $oChon($b);
         ok(strpos($b, 'menu-ct') !== false && $mn !== '', "$duong (nhap): co menu-ct");
-        ok($oc !== '', "$duong (nhap): trang thai la O CHON");
+        ok($oc === '', "$duong (nhap): KHONG con o chon trang thai (anh doi y 16/12/2026)");
 
-        $a = $luaChon($oc, $duong, 'post', $ma);
-        ok($a !== null, "$duong (nhap): o chon co lua chon ghi so -> /$duong/post/$ma");
-        ok($a !== null && strpos($a, 'data-hoi="' . $hoi[0] . '"') !== false, "$duong (nhap): chon ghi so van hoi \"{$hoi[0]}\"");
-        ok($dem($b, $duong, 'post', $ma) === 1, "$duong (nhap): duong ghi so CHI nam trong o chon (khong con nut roi)");
+        /* Ghi sổ nay là NÚT đứng cạnh nút Lưu */
+        $nut = $nutGhiSo($b, $duong, 'post', $ma);
+        ok($nut !== null, "$duong (nhap): co NUT Ghi so -> /$duong/post/$ma");
+        ok($nut !== null && strpos($nut, $hoi[0]) !== false, "$duong (nhap): nut Ghi so van hoi \"{$hoi[0]}\"");
+        ok($dem($b, $duong, 'post', $ma) === 1, "$duong (nhap): duong ghi so chi xuat hien MOT lan");
+        ok($nut !== null && strpos($nut, 'btn-success') !== false, "$duong (nhap): nut Ghi so noi bat (btn-success)");
 
         ok($dem($mn, $duong, 'delete', $ma) === 1, "$duong (nhap): menu Thao tac co muc Xoa -> /$duong/delete/$ma");
         ok($dem($b, $duong, 'delete', $ma) === 1, "$duong (nhap): duong Xoa CHI nam trong menu (khong con nut roi)");
@@ -216,10 +232,10 @@ try {
         $b = $r['body'];
         $mn = $menu($b);
         $oc = $oChon($b);
-        $a = $luaChon($oc, $duong, 'unpost', $ma);
-        ok($a !== null, "$duong (da ghi so): o chon co lua chon ve Nhap -> /$duong/unpost/$ma");
-        ok($a !== null && strpos($a, 'data-hoi="' . $hoi[1] . '"') !== false, "$duong (da ghi so): ve Nhap van hoi \"{$hoi[1]}\"");
-        ok($dem($b, $duong, 'unpost', $ma) === 1, "$duong (da ghi so): duong huy CHI nam trong o chon");
+        $nut = $nutGhiSo($b, $duong, 'unpost', $ma);
+        ok($nut !== null, "$duong (da ghi so): co NUT Huy ghi so -> /$duong/unpost/$ma");
+        ok($nut !== null && strpos($nut, $hoi[1]) !== false, "$duong (da ghi so): nut Huy van hoi \"{$hoi[1]}\"");
+        ok($dem($b, $duong, 'unpost', $ma) === 1, "$duong (da ghi so): duong huy chi xuat hien MOT lan");
         ok($dem($b, $duong, 'post', $ma) === 0, "$duong (da ghi so): khong con duong ghi so lan nua");
         ok($dem($b, $duong, 'delete', $ma) === 0, "$duong (da ghi so): khong con link Xoa");
         ok(strpos($mn, 'fa-lock') !== false && mb_strpos($mn, 'Xoá') !== false,
@@ -291,7 +307,7 @@ try {
         $r = $http("$base/admin/goods-receipts/edit/$pn2", null, $jar2);
         ok($r['code'] === 200, 'Khong quyen xoa (Manager): van mo duoc man sua', 'HTTP ' . $r['code']);
         ok($dem($r['body'], 'goods-receipts', 'delete', $pn2) === 0, 'Khong quyen xoa: KHONG co muc Xoa (bo han, khong chi khoa)');
-        ok($luaChon($oChon($r['body']), 'goods-receipts', 'post', $pn2) !== null, 'Khong quyen xoa: van doi trang thai duoc (co quyen sua)');
+        ok($nutGhiSo($r['body'], 'goods-receipts', 'post', $pn2) !== null, 'Khong quyen xoa: van thay nut Ghi so (co quyen sua)');
         @unlink($jar2);
     } else {
         echo "  (bo qua phan khong-quyen-xoa: nhom cua $EM2 dang co quyen xoa phieu nhap hoac chua co du lieu)\n";

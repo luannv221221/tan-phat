@@ -2316,6 +2316,40 @@ function loi_tat_cua_toi($tho, $modules = null){
  *                      'icon' => icon trên nút, 'phai' => true (menu canh phải)
  * @return string HTML đã escape
  */
+/**
+ * Nút GHI SỔ / HUỶ GHI SỔ đứng cạnh nút Lưu ở chân phiếu kho.
+ *
+ * Anh nhắn 16/12/2026: "phần ghi sổ này để nút như cũ đi, cái ghi sổ nó quan
+ * trọng lắm, chỉ có lưu, ghi sổ, huỷ ghi sổ nên cho nó cạnh nhau".
+ *
+ * Trước đó (mẫu EMB 10/12) mọi màn chứng từ đều gom trạng thái vào ô chọn. Với
+ * phiếu kho thì gom lại thành dở: cả màn chỉ có đúng ba việc, mà việc quan
+ * trọng nhất — ghi sổ, tức là lúc tồn kho thật sự thay đổi — bị giấu sau một ô
+ * chọn phải bấm hai lần mới thấy. Màn Đơn bán / Đơn mua vẫn giữ ô chọn vì ở đó
+ * có nhiều việc hơn hẳn.
+ *
+ * @param bool   $daGhi Phiếu đã ghi sổ chưa
+ * @param string $url   Đường dẫn post (khi chưa ghi) hoặc unpost (khi đã ghi)
+ * @param string $hoi   Câu hỏi xác nhận
+ * @param bool   $duoc  Có quyền đổi trạng thái không — không có thì không vẽ
+ * @param array  $nhan  ['ghi' => 'Ghi sổ', 'huy' => 'Huỷ ghi sổ'] — kiểm kê
+ *                      dùng "Chốt kiểm kê" / "Huỷ chốt"
+ */
+function nut_ghi_so($daGhi, $url, $hoi, $duoc = true, array $nhan = []){
+    if (!$duoc) return '';
+
+    $chu  = $daGhi
+          ? (isset($nhan['huy']) ? $nhan['huy'] : 'Huỷ ghi sổ')
+          : (isset($nhan['ghi']) ? $nhan['ghi'] : 'Ghi sổ');
+    $kieu = $daGhi ? 'btn-outline-danger' : 'btn-success';
+    $icon = $daGhi ? 'fa-rotate-left' : 'fa-check-circle';
+
+    return '<a href="' . e($url) . '" class="btn ' . $kieu . '"'
+         . ' onclick="' . e('return confirm(' . json_encode((string) $hoi,
+               JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ')') . '">'
+         . '<i class="fas ' . $icon . ' mr-1"></i> ' . e($chu) . '</a>';
+}
+
 function menu_thao_tac($nhan, array $muc, array $tuy = []){
     $kieu = isset($tuy['kieu']) ? preg_replace('/[^a-z\-]/', '', (string) $tuy['kieu']) : 'outline-secondary';
     $html = '<div class="dropdown d-inline-block menu-ct">'

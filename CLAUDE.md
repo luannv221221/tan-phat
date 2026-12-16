@@ -95,10 +95,15 @@ PHP MVC tự viết, không framework (`core/`, `app/controllers|models|views`,
   Ngoại lệ gõ tay: biển số, số khung, số máy, số km, ghi chú / tình trạng.
 - Bảng trên điện thoại: **trượt ngang** + dòng gợi ý "Vuốt ngang để xem đủ các
   cột". Khách đã bác cột ghim (sticky) và thẻ xếp dọc.
-- **Màn chứng từ (mẫu EMB anh gửi 10/12/2026):** trạng thái là **ô chọn**
-  (`o_chon_trang_thai()`), các việc gom vào menu **"Thao tác ▾"** / **"In / Xuất file ▾"**
-  (`menu_thao_tac()`); việc chưa làm được thì vẫn hiện nhưng **khoá kèm lý do** ("Chưa
-  chốt", "Đã đủ"); không thêm hàng nút rời. Nút thao tác cuối dòng ở danh sách nằm
+- **Màn chứng từ (mẫu EMB anh gửi 10/12/2026):** các việc gom vào menu
+  **"Thao tác ▾"** / **"In / Xuất file ▾"** (`menu_thao_tac()`); việc chưa làm được thì
+  vẫn hiện nhưng **khoá kèm lý do** ("Chưa chốt", "Đã đủ"); không thêm hàng nút rời.
+  Trạng thái là **ô chọn** (`o_chon_trang_thai()`) ở Đơn bán, Hoá đơn bán, Đơn mua,
+  đơn hàng web, phiếu thu/chi, tiếp nhận, bảo hành.
+  **NGOẠI LỆ — 4 màn phiếu kho** (nhập / xuất / chuyển / kiểm kê), anh đổi ý 16/12/2026:
+  cả màn chỉ có ba việc nên **Lưu, Ghi sổ, Huỷ ghi sổ đứng cạnh nhau** ở chân form
+  (`nut_ghi_so()`), KHÔNG dùng ô chọn — "cái ghi sổ nó quan trọng lắm". Phiếu đã ghi sổ
+  hiện ở chế độ chỉ đọc nên nút Huỷ ghi sổ nằm cạnh "Về danh sách". Nút thao tác cuối dòng ở danh sách nằm
   **một hàng ngang** (lớp `o-thao-tac`). Chốt: `ThanhChonChungTuKhoTest`,
   `ThanhChonChungTuBanTest`, `NutThaoTacMotHangTest`.
 - **Chữ trên giao diện gọi đơn vị dùng hệ thống là "công ty", không phải "gara"** (khách
@@ -106,6 +111,11 @@ PHP MVC tự viết, không framework (`core/`, `app/controllers|models|views`,
   tổng, chủ công ty. "gara" chỉ còn ở nghĩa ngành nghề ("thiết bị gara ô tô", "Sửa chữa,
   bảo dưỡng gara"). Tên biến / bảng / URL (`garages`, `$gara`) giữ nguyên. Chốt:
   `tests/GaraThanhCongTyTest.php` — thêm chữ "gara" mới là test đỏ.
+- **Thông báo: thành công XANH, lỗi ĐỎ.** Tin vui đi đường `$msg` (`alert-success`),
+  tin xấu đi đường `$msgError` (`alert-danger`). Đừng nhét câu lỗi vào `$msg` — trước
+  16/12/2026 cả hai dùng chung `$msg` nên "Cập nhật ... thành công" hiện khung đỏ.
+  View nào có form mà hiện `$msg` thì phải hiện cả `$msgError`, không thì lỗi bị nuốt
+  im lặng. Chốt: `ThongBaoThanhCongXanhTest`.
 - Dữ liệu lưu nguyên văn, escape lúc in (`e()`, `{{ }}`). `SecurityTest` quét XSS:
   mọi `<?php echo $bien` trong view phải qua `e()` / `(int)` / `number_format`.
 - View: `@if` / `@foreach` / `@endif` phải **đứng riêng một dòng** — viết chung dòng

@@ -70,8 +70,6 @@ $ttUrl = ['1' => $urlPhieu . '/post/' . $idPhieu, '0' => $urlPhieu . '/unpost/' 
         </div>
     </div>
     <div class="card-body py-2 d-flex flex-wrap align-items-center" style="gap:8px">
-        <span class="small text-muted">Trạng thái:</span>
-        {!! o_chon_trang_thai(['0' => 'Nháp', '1' => 'Đã ghi sổ'], $posted ? '1' : '0', '', [], $quyenTT, $ttHoi, $ttUrl) !!}
         @if ($coThaoTac)
         <div class="ml-auto">
             {!! menu_thao_tac('Thao tác', $mucThaoTac, ['kieu' => 'primary', 'phai' => true, 'icon' => 'fa-bolt']) !!}
@@ -133,6 +131,10 @@ $ttUrl = ['1' => $urlPhieu . '/post/' . $idPhieu, '0' => $urlPhieu . '/unpost/' 
     </div>
 
     <div class="card"><div class="card-body">
+        <?php /* Phiếu đã ghi sổ hiện ở chế độ chỉ đọc (không có form), nên nút
+             Huỷ ghi sổ phải đặt ở đây — anh chốt 16/12/2026. */ ?>
+        {!! nut_ghi_so(true, $ttUrl['0'], $ttHoi['0'], $quyenTT,
+                        ['ghi' => 'Ghi sổ', 'huy' => 'Huỷ ghi sổ']) !!}
         <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default"><i class="fas fa-arrow-left mr-1"></i> Về danh sách</a>
     </div></div>
 @else
@@ -204,6 +206,11 @@ $ttUrl = ['1' => $urlPhieu . '/post/' . $idPhieu, '0' => $urlPhieu . '/unpost/' 
 
         <div class="card"><div class="card-body">
             <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu</button>
+            <?php /* Ghi sổ / Huỷ ghi sổ đứng ngay cạnh Lưu — anh chốt 16/12/2026:
+                 "chỉ có lưu, ghi sổ, huỷ ghi sổ nên cho nó cạnh nhau". */ ?>
+            {!! nut_ghi_so($posted, $posted ? $ttUrl['0'] : $ttUrl['1'],
+                            $posted ? $ttHoi['0'] : $ttHoi['1'], $quyenTT,
+                            ['ghi' => 'Ghi sổ', 'huy' => 'Huỷ ghi sổ']) !!}
             <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default">Về danh sách</a>
         </div></div>
     </form>
