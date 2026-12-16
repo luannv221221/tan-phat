@@ -66,6 +66,8 @@ class Quotations extends Controller {
         $c['partsTong']        = $tong;
         $c['partsGara']        = $gara;
         $c['parts']            = $this->hopNhatHang($tong, $gara);
+        /* Tồn kho để cảnh báo ngay khi gõ số lượng (16/12/2026) */
+        $c['tonKho']           = $this->model('StocksModel')->mapTonTheoKho();
         $c['garaCuaPhieu']     = $garageId > 0 ? $this->__gara->getDetail($garageId) : null;
         $c['partnerDiscounts'] = $this->__partner->groupDiscountMap();
         /* GIÁ BÁN THEO LOẠI KHÁCH — khách chốt 11/11/2026 ("giá khách lẻ" trên
@@ -271,6 +273,7 @@ class Quotations extends Controller {
         ]));
 
         $this->syncTotals($id, $lines, $f);
+        $this->canhBaoThieuTon($id);
 
         Session::flash('msg', 'Đã lập ' . $this->labelOne . ' (nháp).');
         $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id);
@@ -316,10 +319,41 @@ class Quotations extends Controller {
         /* THIẾU DÒNG NÀY thì mọi lỗi của convert() / setStatus() bị nuốt im
            lặng: view có khối hiện $msgError, nhưng biến chưa bao giờ tới. */
         $this->__data['content']['msgError']  = Session::flash('msgError');
+        $this->__data['content']['msgCanhBao'] = Session::flash('msgCanhBao');
         $this->__data['content']['errors']    = Session::flash('errors');
         $this->__data['content']['old']       = Session::flash('old');
 
         $this->render('layouts/admin/master_admin', $this->__data);
+    }
+
+    /**
+     * CẢNH BÁO (không chặn) khi đơn bán có mặt hàng vượt tồn — anh nhắn 16/12/2026.
+     *
+     * KHÔNG chặn cứng như phiếu xuất: gara hay chốt đơn trước rồi mới gọi hàng
+     * về, và đơn bán không trừ kho. Nhưng im lặng thì nhân viên chốt xong mới
+     * vỡ ở khâu lập phiếu xuất — lúc đó khách đã ký đơn rồi.
+     *
+     * Đơn bán không gắn kho nên đo theo KHO MẶC ĐỊNH, đúng cái mà nút "Phiếu
+     * xuất kho" của đơn sẽ dùng.
+     */
+    private function canhBaoThieuTon($id){
+        $wh = $this->__warehouse->getDefault();
+        if (empty($wh)) return;
+
+        $items = $this->__itemModel->getByQuotation($id);
+        if (empty($items)) return;
+
+        $need = [];
+        foreach ($items as $it){
+            $pid = (int) $it['part_id'];
+            if ($pid > 0) $need[$pid] = ($need[$pid] ?? 0) + (float) $it['quantity'];
+        }
+        /* thieuTon() tự bỏ dịch vụ, nên dòng công thợ không bị kêu oan. */
+        $thieu = $this->model('StocksModel')->thieuTon((int) $wh['id'], $need);
+        if (!empty($thieu)){
+            Session::flash('msgCanhBao', 'Kho ' . $wh['name'] . ' chưa đủ hàng: ' . implode('; ', $thieu)
+                . '. Vẫn chốt đơn được, nhưng phải nhập hàng về trước khi lập phiếu xuất kho.');
+        }
     }
 
     public function postEdit($id){
@@ -337,6 +371,7 @@ class Quotations extends Controller {
 
         $this->__model->edit($this->headerData($f), $id);
         $this->syncTotals($id, $lines, $f);
+        $this->canhBaoThieuTon($id);
 
         Session::flash('msg', 'Cập nhật ' . $this->labelOne . ' thành công');
         $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id);

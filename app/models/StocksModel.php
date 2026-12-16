@@ -90,6 +90,95 @@ class StocksModel extends Model {
         return $map;
     }
 
+    /**
+     * Những mặt hàng KHÔNG đủ tồn để xuất, mô tả sẵn cho người dùng đọc.
+     *
+     * @param  int   $warehouseId Kho xuất hàng
+     * @param  array $need        [part_id => số lượng cần] — đã gộp dòng trùng
+     * @return array Mảng chuỗi "MÃ - Tên (tồn 5, cần 100)". RỖNG nghĩa là đủ.
+     *
+     * VÌ SAO GOM VÀO ĐÂY: trước 16/12/2026 bốn màn (phiếu xuất, chuyển kho, hoá
+     * đơn bán, đơn hàng web) mỗi nơi chép một vòng lặp kiểm tồn gần giống nhau,
+     * lại còn gọi available() HAI lần cho mỗi mặt hàng thiếu. Sửa luật ở một
+     * chỗ thì ba chỗ kia vẫn theo luật cũ.
+     *
+     * DỊCH VỤ KHÔNG TRỪ KHO nên tự bỏ qua ở đây — nơi gọi không phải tự lọc,
+     * quên lọc là chặn oan cả dòng công thợ.
+     *
+     * Số lượng <= 0 cũng bỏ qua: dòng chưa điền, hoặc phần đã xuất qua phiếu
+     * khác rồi nên không cần trừ nữa.
+     */
+    public function thieuTon($warehouseId, array $need){
+        $can = [];
+        foreach ($need as $pid => $qty){
+            $pid = (int) $pid; $qty = (float) $qty;
+            if ($pid > 0 && $qty > 1e-9) $can[$pid] = ($can[$pid] ?? 0) + $qty;
+        }
+        if (empty($can)) return [];
+
+        /* Loại dịch vụ + lấy sẵn mã/tên để ghép câu thông báo: một truy vấn
+           cho cả phiếu, thay vì getDetail() từng dòng. */
+        $holes = implode(',', array_fill(0, count($can), '?'));
+        $rows  = $this->getRaw(
+            'SELECT `id`, `code`, `name`, `item_type` FROM `parts` WHERE `id` IN (' . $holes . ')',
+            array_keys($can)
+        );
+        $hang = [];
+        foreach ($rows ?: [] as $r) $hang[(int) $r['id']] = $r;
+
+        /* Nạp PartsModel để dùng được hằng loại hàng: model trong dự án này
+           KHÔNG autoload, quên nạp là "Class PartsModel not found". */
+        \App\core\Load::model('PartsModel');
+
+        $ton    = $this->tonTheoNhieuHang($warehouseId, array_keys($can));
+        $thieu  = [];
+        foreach ($can as $pid => $qty){
+            $loai = isset($hang[$pid]['item_type']) ? $hang[$pid]['item_type'] : \PartsModel::LOAI_PHU_TUNG;
+            if (!\PartsModel::coKho($loai)) continue;
+
+            $co = isset($ton[$pid]) ? (float) $ton[$pid] : 0.0;
+            if ($co + 1e-9 >= $qty) continue;
+
+            $ten = isset($hang[$pid])
+                 ? $hang[$pid]['code'] . ' - ' . $hang[$pid]['name']
+                 : ('#' . $pid);
+            $thieu[] = $ten . ' (tồn ' . self::soGon($co) . ', cần ' . self::soGon($qty) . ')';
+        }
+        return $thieu;
+    }
+
+    /**
+     * Tồn của MỌI kho trong gara, phẳng thành ["<kho>_<hàng>" => số lượng].
+     *
+     * Để màn lập phiếu hiện tồn ngay cạnh ô số lượng mà không phải gọi AJAX mỗi
+     * lần đổi kho hay đổi mặt hàng. Chỉ những cặp ĐANG CÓ dòng tồn mới có mặt —
+     * không có khoá nghĩa là tồn 0, hệt available().
+     *
+     * Gọn vì bảng `stocks` chỉ giữ cặp (kho, hàng) từng phát sinh, không phải
+     * tích của toàn bộ danh mục.
+     */
+    public function mapTonTheoKho(){
+        $khos = $this->khoCuaGara();
+        if ($khos === []) return [];                       // gara chưa có kho nào
+
+        $sql = 'SELECT `warehouse_id`, `part_id`, `quantity` FROM `stocks`';
+        $bd  = [];
+        if (is_array($khos) && !empty($khos)){
+            $sql .= ' WHERE `warehouse_id` IN (' . implode(',', array_fill(0, count($khos), '?')) . ')';
+            $bd   = $khos;
+        }
+        $map = [];
+        foreach ($this->getRaw($sql, $bd) ?: [] as $r){
+            $map[(int) $r['warehouse_id'] . '_' . (int) $r['part_id']] = (float) $r['quantity'];
+        }
+        return $map;
+    }
+
+    /** Số lượng bỏ số 0 thừa ở đuôi: 5.000 -> "5", 2.500 -> "2.5" */
+    public static function soGon($n){
+        return rtrim(rtrim(number_format((float) $n, 3, '.', ''), '0'), '.');
+    }
+
     /** Đơn giá bình quân hiện tại */
     public function avgCost($warehouseId, $partId){
         $r = $this->getRow($warehouseId, $partId);

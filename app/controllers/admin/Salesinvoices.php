@@ -53,6 +53,7 @@ class Salesinvoices extends Controller {
         /* Kho tổng + danh mục của gara. getForSelect() chỉ có kho tổng, nên hàng
            và dịch vụ riêng của gara không bao giờ lên được hoá đơn. */
         $this->__data['content']['parts']      = $this->__part->choGara();
+        $this->__data['content']['tonKho']     = $this->__stock->mapTonTheoKho();
         $this->__data['content']['partnerDiscounts'] = $this->__partner->groupDiscountMap();
         /* GIÁ BÁN THEO LOẠI KHÁCH — khách chốt 11/11/2026 ("giá khách lẻ" trên
            bảng đơn hàng trong sơ đồ). Chọn khách xong thì đơn giá từng dòng
@@ -268,6 +269,7 @@ class Salesinvoices extends Controller {
         ]));
 
         $this->syncTotals($id, $lines, $f);
+        $this->canhBaoThieuTon($id);
 
         Session::flash('msg', 'Đã lập ' . $this->labelOne . ' (nháp). Kiểm tra rồi bấm "Ghi sổ".');
         $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id);
@@ -314,10 +316,55 @@ class Salesinvoices extends Controller {
            kho xuất". Người dùng bấm Ghi sổ, không thấy gì xảy ra, không có lời
            giải thích nào. View đã có khối hiện $msgError từ trước. */
         $this->__data['content']['msgError']  = Session::flash('msgError');
+        $this->__data['content']['msgCanhBao'] = Session::flash('msgCanhBao');
         $this->__data['content']['errors']    = Session::flash('errors');
         $this->__data['content']['old']       = Session::flash('old');
 
         $this->render('layouts/admin/master_admin', $this->__data);
+    }
+
+    /**
+     * Phần thực sự phải trừ kho của hoá đơn: [part_id => số lượng].
+     *
+     * KHÔNG phải cứ `quantity` là trừ kho. Hoá đơn lập từ đơn bán đã có phiếu
+     * xuất ghi sổ thì phần đó kho đã trừ rồi — lấy cả `quantity` mà kiểm sẽ báo
+     * thiếu OAN đúng những ca làm đủ quy trình (xuất kho trước, xuất hoá đơn
+     * sau). Dùng lại đúng phép tách của post() để hai bước không lệch nhau.
+     */
+    private function canTruKho($item, array $items){
+        $loai = $this->__part->loaiTheoId(array_column($items, 'part_id'));
+        $tach = $this->tachTheoPhieuXuat($item, $items, $loai);
+        $need = [];
+        foreach ($items as $it){
+            $pid = (int) $it['part_id'];
+            if (!PartsModel::coKho($loai[$pid] ?? PartsModel::LOAI_PHU_TUNG)) continue;
+            $kho = isset($tach[(int) $it['id']]['kho']) ? (float) $tach[(int) $it['id']]['kho'] : 0.0;
+            if ($kho > 1e-9) $need[$pid] = ($need[$pid] ?? 0) + $kho;
+        }
+        return $need;
+    }
+
+    /**
+     * CẢNH BÁO (không chặn) khi lưu nháp mà tồn không đủ — anh nhắn 16/12/2026.
+     *
+     * Vì sao cảnh báo chứ không chặn như phiếu xuất: hoá đơn NHÁP chưa trừ kho,
+     * và phép tách phần đã xuất chỉ chạy được sau khi dòng đã có id. Chặn cứng
+     * ở đây vừa thừa vừa dễ chặn oan. Ghi sổ vẫn chặn thật.
+     */
+    private function canhBaoThieuTon($id){
+        $item = $this->__model->getDetail($id);
+        if (empty($item) || (int) $item['status'] === 1) return;
+        $wh = (int) ($item['warehouse_id'] ?? 0);
+        if ($wh <= 0) return;
+
+        $items = $this->__itemModel->getByInvoice($id);
+        if (empty($items)) return;
+
+        $thieu = $this->__stock->thieuTon($wh, $this->canTruKho($item, $items));
+        if (!empty($thieu)){
+            Session::flash('msgCanhBao', 'Tồn không đủ để xuất bán: ' . implode('; ', $thieu)
+                . '. Vẫn lưu nháp được, nhưng bấm Ghi sổ sẽ bị chặn.');
+        }
     }
 
     public function postEdit($id){
@@ -339,6 +386,7 @@ class Salesinvoices extends Controller {
 
         $this->__model->edit($this->headerData($f), $id);
         $this->syncTotals($id, $lines, $f);
+        $this->canhBaoThieuTon($id);
 
         Session::flash('msg', 'Cập nhật ' . $this->labelOne . ' thành công');
         $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id);
@@ -394,25 +442,17 @@ class Salesinvoices extends Controller {
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
 
-        // Chặn nếu tồn không đủ (gộp cùng hàng hoá) — chỉ với hàng CÓ kho
-        $need = [];
+        // Chặn nếu tồn không đủ — chỉ phần THỰC SỰ phải trừ kho
+        $need  = [];
         foreach ($items as $it){
             $pid = (int) $it['part_id'];
             if (!PartsModel::coKho($loai[$pid] ?? PartsModel::LOAI_PHU_TUNG)) continue;
             if ($tach[(int) $it['id']]['kho'] <= 1e-9) continue;          // đã xuất qua phiếu
             $need[$pid] = ($need[$pid] ?? 0) + $tach[(int) $it['id']]['kho'];
         }
-        $short = [];
-        foreach ($need as $partId => $qty){
-            if ($this->__stock->available($wh, $partId) + 1e-9 < $qty){
-                $p = $this->__part->getDetail($partId);
-                $short[] = ($p ? $p['code'] . ' - ' . $p['name'] : ('#' . $partId))
-                    . ' (tồn ' . $this->fmtQty($this->__stock->available($wh, $partId))
-                    . ', cần ' . $this->fmtQty($qty) . ')';
-            }
-        }
-        if (!empty($short)){
-            Session::flash('msgError', 'Tồn không đủ để xuất bán: ' . implode('; ', $short));
+        $thieu = $this->__stock->thieuTon($wh, $need);
+        if (!empty($thieu)){
+            Session::flash('msgError', 'Tồn không đủ để xuất bán: ' . implode('; ', $thieu));
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
 

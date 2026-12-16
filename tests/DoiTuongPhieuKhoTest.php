@@ -72,12 +72,20 @@ $donSach = function() use ($pdo){
         }
     }
     $pdo->exec("DELETE FROM partners WHERE code LIKE 'ZZDT-%'");
+    $pdo->exec("DELETE FROM stocks WHERE part_id IN (SELECT id FROM parts WHERE code LIKE 'ZZDT-%')");
     $pdo->exec("DELETE FROM parts WHERE code LIKE 'ZZDT-%'");
 };
 $donSach();
 
 $P  = $ins('parts', ['code' => 'ZZDT-P', 'name' => 'ZZDT Hang', 'slug' => 'zzdt-hang', 'item_type' => 'part', 'price' => 1000,
                      'status' => 1, 'show_on_web' => 0, 'create_at' => $bay]);
+/* Từ 16/12/2026 phiếu xuất bị chặn ngay khi LƯU nếu tồn không đủ
+   (ChanVuotTonKhoTest). Mặt hàng thử vừa tạo chưa từng nhập kho nên tồn 0 —
+   phải mồi sẵn tồn, nếu không test này đỏ vì lý do chẳng liên quan gì tới
+   việc nó đang gác (ô chọn đối tượng của phiếu kho). */
+$ins('stocks', ['warehouse_id' => $WH, 'part_id' => $P, 'quantity' => 100,
+                'avg_cost' => 1000, 'update_at' => $bay]);
+
 $KH = $ins('partners', ['code' => 'ZZDT-KH', 'name' => 'ZZDT Khach Mot', 'type' => 'customer', 'status' => 1, 'sort_order' => 0,
                         'garage_id' => $G1, 'create_at' => $bay]);
 

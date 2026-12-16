@@ -40,6 +40,7 @@ class Transfers extends Controller {
     private function formData(){
         $this->__data['content']['warehouses'] = $this->__warehouse->getActive();
         $this->__data['content']['parts']      = $this->__part->choGara(true);
+        $this->__data['content']['tonKho']     = $this->__stock->mapTonTheoKho();
     }
 
     public function index(){
@@ -75,6 +76,11 @@ class Transfers extends Controller {
         $errors = $this->validate();
         if (!empty($errors)){ $this->flash($errors, 'add'); return; }
         $f = $this->__request->getFields();
+
+        $lines  = $this->buildLines();
+        $loiTon = $this->loiThieuTon((int) $f['from_warehouse_id'], $lines);
+        if ($loiTon !== ''){ $this->flash(['lines' => $loiTon], 'add'); return; }
+
         $id = $this->__model->add([
             'transfer_no'       => $this->__model->nextNo(),
             'from_warehouse_id' => (int) $f['from_warehouse_id'],
@@ -85,9 +91,28 @@ class Transfers extends Controller {
             'status'            => 0,
             'created_by'        => Session::get('dataUser'),
         ]);
-        $this->__itemModel->syncForTransfer($id, $this->buildLines());
+        $this->__itemModel->syncForTransfer($id, $lines);
         Session::flash('msg', 'Đã lập ' . $this->labelOne . ' (nháp). Kiểm tra rồi bấm "Ghi sổ".');
         $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id);
+    }
+
+    /** Gom [part_id => số lượng], dòng trùng mặt hàng phải cộng lại */
+    private function gomSoLuong(array $lines){
+        $need = [];
+        foreach ($lines as $l){
+            $pid = (int) ($l['part_id'] ?? 0);
+            if ($pid > 0) $need[$pid] = ($need[$pid] ?? 0) + (float) ($l['quantity'] ?? 0);
+        }
+        return $need;
+    }
+
+    /**
+     * Chặn ngay khi LƯU nếu kho nguồn không đủ (anh nhắn 16/12/2026).
+     * Vẫn giữ kiểm ở post() vì tồn có thể tụt giữa hai lần bấm.
+     */
+    private function loiThieuTon($fromWh, array $lines){
+        $thieu = $this->__stock->thieuTon((int) $fromWh, $this->gomSoLuong($lines));
+        return empty($thieu) ? '' : ('Tồn kho nguồn không đủ: ' . implode('; ', $thieu));
     }
 
     public function edit($id){
@@ -117,14 +142,19 @@ class Transfers extends Controller {
         if ((int) $item['status'] === 1){ Session::flash('msgError', 'Phiếu đã ghi sổ — huỷ ghi sổ trước khi sửa.'); $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return; }
         $errors = $this->validate();
         if (!empty($errors)){ $this->flash($errors, 'edit/' . $id); return; }
-        $f = $this->__request->getFields();
+        $f     = $this->__request->getFields();
+        $lines = $this->buildLines();
+
+        $loiTon = $this->loiThieuTon((int) $f['from_warehouse_id'], $lines);
+        if ($loiTon !== ''){ $this->flash(['lines' => $loiTon], 'edit/' . $id); return; }
+
         $this->__model->edit([
             'from_warehouse_id' => (int) $f['from_warehouse_id'],
             'to_warehouse_id'   => (int) $f['to_warehouse_id'],
             'transfer_date'     => $f['transfer_date'],
             'reason'            => !empty($f['reason']) ? trim($f['reason']) : null,
         ], $id);
-        $this->__itemModel->syncForTransfer($id, $this->buildLines());
+        $this->__itemModel->syncForTransfer($id, $lines);
         Session::flash('msg', 'Cập nhật ' . $this->labelOne . ' thành công');
         $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id);
     }
@@ -142,17 +172,12 @@ class Transfers extends Controller {
         $fromWh = (int) $item['from_warehouse_id'];
         $toWh   = (int) $item['to_warehouse_id'];
 
-        // Chặn tồn không đủ ở kho nguồn
-        $need = [];
-        foreach ($items as $it){ $need[(int) $it['part_id']] = ($need[(int) $it['part_id']] ?? 0) + (float) $it['quantity']; }
-        $short = [];
-        foreach ($need as $partId => $qty){
-            if ($this->__stock->available($fromWh, $partId) + 1e-9 < $qty){
-                $p = $this->__part->getDetail($partId);
-                $short[] = ($p ? $p['code'] . ' - ' . $p['name'] : ('#' . $partId));
-            }
+        /* Kiểm lại lúc ghi sổ: tồn có thể đã tụt vì phiếu khác ghi sổ trước. */
+        $loiTon = $this->loiThieuTon($fromWh, $items);
+        if ($loiTon !== ''){
+            Session::flash('msgError', $loiTon);
+            $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
-        if (!empty($short)){ Session::flash('msgError', 'Tồn kho nguồn không đủ: ' . implode('; ', $short)); $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return; }
 
         $date = $item['transfer_date']; $no = $item['transfer_no'];
 

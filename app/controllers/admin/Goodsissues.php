@@ -49,6 +49,8 @@ class Goodsissues extends Controller {
         $this->__data['content']['partners']   = $this->__partner->getActive();
         $this->__data['content']['dsNhanVien'] = nhan_vien_cong_ty();
         $this->__data['content']['parts']      = $this->__part->choGara(true);
+        /* Tồn mọi kho, để màn lập phiếu hiện ngay cạnh ô số lượng (16/12/2026) */
+        $this->__data['content']['tonKho']     = $this->__stock->mapTonTheoKho();
     }
 
     public function index(){
@@ -96,6 +98,9 @@ class Goodsissues extends Controller {
         $lines = $this->buildLines();
         $dt    = doc_doi_tuong_phieu_kho($f, $this->__partner);
 
+        $loiTon = $this->loiThieuTon((int) $f['warehouse_id'], $lines);
+        if ($loiTon !== ''){ $this->flash(['lines' => $loiTon], 'add'); return; }
+
         $id = $this->__model->add([
             'issue_no'           => $this->__model->nextNo(),
             'issue_type'         => $f['type'],
@@ -115,6 +120,34 @@ class Goodsissues extends Controller {
 
         Session::flash('msg', 'Đã lập ' . $this->labelOne . ' (nháp). Kiểm tra rồi bấm "Ghi sổ".');
         $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id);
+    }
+
+    /**
+     * Gom [part_id => số lượng] từ các dòng đã dựng.
+     * Dòng trùng mặt hàng phải CỘNG lại — hai dòng 3 cái của cùng một mã là
+     * xuất 6 cái, kiểm riêng từng dòng sẽ lọt.
+     */
+    private function gomSoLuong(array $lines){
+        $need = [];
+        foreach ($lines as $l){
+            $pid = (int) ($l['part_id'] ?? 0);
+            if ($pid > 0) $need[$pid] = ($need[$pid] ?? 0) + (float) ($l['quantity'] ?? 0);
+        }
+        return $need;
+    }
+
+    /**
+     * Chặn ngay khi LƯU nếu tồn không đủ (anh nhắn 16/12/2026).
+     *
+     * Trước đây chỉ chặn lúc ghi sổ: nhân viên gõ 100 trong khi kho còn 5 vẫn
+     * lưu được, in được, gửi khách được — tới lúc ghi sổ mới vỡ, phải sửa lại
+     * cả phiếu. Vẫn GIỮ kiểm ở post() vì tồn có thể tụt giữa hai lần bấm.
+     *
+     * @return string '' nếu đủ, ngược lại là câu báo cho người dùng
+     */
+    private function loiThieuTon($warehouseId, array $lines){
+        $thieu = $this->__stock->thieuTon((int) $warehouseId, $this->gomSoLuong($lines));
+        return empty($thieu) ? '' : ('Tồn không đủ để xuất: ' . implode('; ', $thieu));
     }
 
     public function edit($id){
@@ -186,6 +219,9 @@ class Goodsissues extends Controller {
             if ($loi !== ''){ $this->flash(['lines' => $loi], 'edit/' . $id); return; }
         }
 
+        $loiTon = $this->loiThieuTon((int) $f['warehouse_id'], $lines);
+        if ($loiTon !== ''){ $this->flash(['lines' => $loiTon], 'edit/' . $id); return; }
+
         $this->__model->edit([
             'issue_type'         => $f['type'],
             'warehouse_id'       => (int) $f['warehouse_id'],
@@ -244,20 +280,10 @@ class Goodsissues extends Controller {
 
         $wh = (int) $item['warehouse_id'];
 
-        // Chặn nếu tồn không đủ (gộp số lượng cùng hàng hoá)
-        $need = [];
-        foreach ($items as $it){ $need[(int) $it['part_id']] = ($need[(int) $it['part_id']] ?? 0) + (float) $it['quantity']; }
-        $short = [];
-        foreach ($need as $partId => $qty){
-            if ($this->__stock->available($wh, $partId) + 1e-9 < $qty){
-                $p = $this->__part->getDetail($partId);
-                $short[] = ($p ? $p['code'] . ' - ' . $p['name'] : ('#' . $partId))
-                    . ' (tồn ' . rtrim(rtrim(number_format($this->__stock->available($wh, $partId), 3), '0'), '.')
-                    . ', cần ' . rtrim(rtrim(number_format($qty, 3), '0'), '.') . ')';
-            }
-        }
-        if (!empty($short)){
-            Session::flash('msgError', 'Tồn không đủ để xuất: ' . implode('; ', $short));
+        /* Vẫn kiểm lại lúc ghi sổ: lưu xong tồn có thể đã tụt vì phiếu khác. */
+        $loiTon = $this->loiThieuTon($wh, $items);
+        if ($loiTon !== ''){
+            Session::flash('msgError', $loiTon);
             $this->__response->redirect('admin/' . $this->routeBase . '/edit/' . $id); return;
         }
 

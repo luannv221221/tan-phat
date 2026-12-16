@@ -167,3 +167,8 @@ $ttUrl = ['1' => $urlPhieu . '/post/' . $idPhieu, '0' => $urlPhieu . '/unpost/' 
     })();
     </script>
 @endif
+
+<?php /* Cảnh báo gõ số lượng vượt tồn (anh nhắn 16/12/2026). Máy chủ vẫn kiểm
+         lại khi lưu và khi ghi sổ — đây chỉ là lớp báo sớm cho người nhập. */ ?>
+<script>window.TON_KHO = {!! json_encode(isset($tonKho) ? $tonKho : [], JSON_HEX_TAG) !!};</script>
+<script src="{{asset('public/assets/js/canh-bao-ton.js')}}"></script>

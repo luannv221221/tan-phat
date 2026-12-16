@@ -129,6 +129,7 @@ $tests = [
     'ThemKhachNhanhTest.php'      => 'BAN HANG — nut + them khach nhanh canh o chon khach (don ban, hoa don, bao hanh, xe): kiem nhu man Khach hang, trung SDT thi chon lai khach cu, khong quyen thi chan',
     'TenNhomHangVaHangCongTyTest.php' => 'HANG HOA — ten man: "Nhóm hàng hoá" + "Hàng công ty kinh doanh" (menu, tieu de, thong bao, form hang); khong con chu "Danh mục" gay nham',
     'ExcelBaoGiaVaLenhSuaChuaTest.php' => 'BAN HANG — Đơn bán: Tải Excel báo giá sửa chữa (công thức tổng) + Lệnh sửa chữa không giá (in + Excel)',
+    'ChanVuotTonKhoTest.php' => 'KHO — Chặn điền số lượng vượt tồn: chặn khi lưu phiếu xuất / chuyển kho, cảnh báo ở hoá đơn bán + đơn bán, hiện tồn ngay cạnh ô số lượng',
 ];
 
 $php      = PHP_BINARY;

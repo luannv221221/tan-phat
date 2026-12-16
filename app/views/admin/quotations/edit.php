@@ -72,6 +72,9 @@ $tabs = [
 @if (!empty($msgError))
 <div class="alert alert-danger alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-exclamation-circle mr-1"></i> {{$msgError}}</div>
 @endif
+@if (!empty($msgCanhBao))
+<div class="alert alert-warning alert-dismissible"><button type="button" class="close" data-dismiss="alert">&times;</button><i class="fas fa-exclamation-triangle mr-1"></i> {{$msgCanhBao}}</div>
+@endif
 
 <?php
 /* ======================================================================
@@ -1017,3 +1020,8 @@ foreach ($dsPx as $px) if ((int) $px['status'] === 1) $tongDaXuatPhieu += (float
     recompute();
 })();
 </script>
+
+<?php /* Cảnh báo gõ số lượng vượt tồn (anh nhắn 16/12/2026). Máy chủ vẫn kiểm
+         lại khi lưu và khi ghi sổ — đây chỉ là lớp báo sớm cho người nhập. */ ?>
+<script>window.TON_KHO = {!! json_encode(isset($tonKho) ? $tonKho : [], JSON_HEX_TAG) !!};</script>
+<script src="{{asset('public/assets/js/canh-bao-ton.js')}}"></script>
