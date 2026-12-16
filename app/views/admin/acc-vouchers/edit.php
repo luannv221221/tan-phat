@@ -37,8 +37,6 @@ $laThu = $loai === 'thu';
 $idPhieu     = (int) $item['id'];
 $conHieuLuc  = (int) $item['status'] === 1;
 $quyenSua    = route('admin/' . $routeBase . '/edit/' . $idPhieu) !== false;
-$dsTrangThai = [1 => 'Còn hiệu lực', 0 => 'Đã huỷ'];
-$hoiTrangThai = [0 => 'Huỷ phiếu ' . $item['voucher_no'] . '? Phiếu vẫn còn trong danh sách nhưng không tính vào báo cáo nữa.'];
 $mucIn = [
     ['nhan' => 'In phiếu', 'icon' => 'fa-print', 'moi_tab' => true,
      'url' => _WEB_URL . '/admin/' . $routeBase . '/in/' . $idPhieu],
@@ -54,8 +52,6 @@ $mucIn = [
         </div>
     </div>
     <div class="card-body py-2 border-bottom d-flex flex-wrap align-items-center" style="gap:8px">
-        <span class="small text-muted">Trạng thái:</span>
-        {!! o_chon_trang_thai($dsTrangThai, $conHieuLuc ? 1 : 0, _WEB_URL . '/admin/' . $routeBase . '/huy/' . $idPhieu, [], $quyenSua, $hoiTrangThai) !!}
         {!! menu_thao_tac('In / Xuất file', $mucIn, ['icon' => 'fa-print']) !!}
     </div>
     <form action="" method="post">
@@ -220,8 +216,28 @@ $mucIn = [
             <?php if ((int) $item['status'] === 1): ?>
             <button type="submit" class="btn btn-primary"><i class="fas fa-save mr-1"></i> Lưu phiếu</button>
             <?php endif; ?>
-            <?php /* In phiếu + Huỷ phiếu / Bỏ huỷ đã lên thanh trên (mẫu EMB 10/12/2026). */ ?>
-            <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default">Quay lại</a>
+            <?php /* HUỶ, KHÔNG XOÁ: chứng từ tiền mà biến mất thì báo cáo hôm qua
+                     khác hôm nay và không ai giải thích được.
+
+                     16/12/2026 — TRẢ LẠI THÀNH NÚT. Đợt 10/12 gom hai nút này vào
+                     ô chọn trạng thái; khách báo "phiếu thu phiếu chi mất nút ghi
+                     sổ" vì chân phiếu chỉ còn mỗi nút Lưu. Cùng lý do anh đã chốt
+                     cho phiếu kho: việc chốt chứng từ phải thấy ngay, đừng giấu
+                     sau một ô chọn phải bấm hai lần. */ ?>
+            <?php
+            /* Dùng chung helper với 4 màn phiếu kho. $daGhi ở đây mang nghĩa
+               "phiếu đang còn hiệu lực": còn hiệu lực thì nút là Huỷ phiếu (đỏ,
+               có hỏi lại), đã huỷ thì nút là Bỏ huỷ (xanh, không hỏi).
+
+               Dựng URL và câu hỏi bằng PHP rồi đưa vào helper, thay vì viết
+               thẳng thẻ a với dấu ngoặc nhọn kép trong thuộc tính. */
+            $urlHuy = _WEB_URL . '/admin/' . $routeBase . '/huy/' . $idPhieu;
+            $hoiHuy = $conHieuLuc
+                ? 'Huỷ phiếu ' . $item['voucher_no'] . '? Phiếu vẫn còn trong danh sách nhưng không tính vào báo cáo nữa.'
+                : '';
+            ?>
+            {!! nut_ghi_so($conHieuLuc, $urlHuy, $hoiHuy, $quyenSua, ['huy' => 'Huỷ phiếu', 'ghi' => 'Bỏ huỷ']) !!}
+            <a href="{{_WEB_URL.'/admin/'.$routeBase}}" class="btn btn-default ml-auto">Quay lại</a>
         </div>
     </form>
 </div>

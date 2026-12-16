@@ -43,18 +43,32 @@ section('Ma nguon 5 view: thanh chon thay hang nut roi');
 $duongHanhDong = ['/delete/', '/set-status/', '/post/', '/unpost/', '/huy/', '/invoice/',
                   '/print/', '/in/', '/handover-add/', '/einvoice-revoke/', '/einvoice-xml/', '/add?'];
 
+/* Phiếu thu / chi KHÔNG dùng ô chọn nữa (16/12/2026): khách báo "phiếu thu
+   phiếu chi mất nút ghi sổ" — chân phiếu chỉ còn mỗi nút Lưu vì Huỷ phiếu đã
+   bị gom vào ô chọn. Trả lại thành nút, cùng lý do anh chốt cho phiếu kho. */
+$khongDungOChon = ['acc-vouchers/edit.php'];
+
 foreach ($man as $v => $ten){
     $code = codeOnly($goc . 'app/views/admin/' . $v);
     ok(strpos($code, '{!! menu_thao_tac(') !== false, "$ten ($v): co menu tha xuong menu_thao_tac");
-    ok(strpos($code, '{!! o_chon_trang_thai(') !== false, "$ten: trang thai la o chon o_chon_trang_thai");
+    if (in_array($v, $khongDungOChon, true)){
+        ok(strpos($code, '{!! o_chon_trang_thai(') === false,
+           "$ten: KHONG dung o chon — Huy phieu / Bo huy la NUT canh nut Luu");
+    } else {
+        ok(strpos($code, '{!! o_chon_trang_thai(') !== false, "$ten: trang thai la o chon o_chon_trang_thai");
+    }
     ok(preg_match('~<\?php\s+echo\s+(menu_thao_tac|o_chon_trang_thai)~', $code) === 0,
        "$ten: in helper bang {!! !!}, khong <?php echo (SecurityTest bat)");
     ok(strpos($code, '@elseif') === false, "$ten: khong dung @elseif (bo bien dich khong co)");
+
+    /* Phiếu thu / chi được phép có nút /huy/ rời — đó chính là nút khách đòi. */
+    $choPhep = in_array($v, $khongDungOChon, true) ? ['/huy/'] : [];
 
     $roi = [];
     if (preg_match_all('~<a\b[^>]*\bhref="([^"]*)"~i', $code, $mm)){
         foreach ($mm[1] as $href){
             foreach ($duongHanhDong as $d){
+                if (in_array($d, $choPhep, true)) continue;
                 if (strpos($href, $d) !== false){ $roi[] = $d; break; }
             }
         }
@@ -186,6 +200,17 @@ $hd1 = $ins('sales_invoices', ['invoice_no' => 'ZZTB-HD1', 'invoice_date' => $ho
 $r = $get("sales-invoices/edit/$hd1");
 ok($r['code'] === 200, 'Mo hoa don nhap', (string) $r['code']);
 ok(strpos($r['body'], 'menu-ct') !== false, 'Co thanh menu (menu-ct)');
+
+/* Bẫy đã mắc 3 lần trong ngày 16/12/2026: core/Template.php quét VĂN BẢN THÔ,
+   nên một chú thích PHP có chứa dấu in biến (hai ngoặc nhọn, hoặc ngoặc nhọn +
+   hai chấm than) cũng bị nuốt — đuôi bị thay, đầu còn nguyên, và view in ra
+   nguyên chữ. Màn vẫn 200, test chức năng vẫn xanh, chỉ người dùng thấy rác. */
+$conDauChuaDich = function($body){
+    $b = preg_replace('~<(script|style)\b.*?</\1>~is', '', (string) $body);
+    return strpos($b, '{{') !== false || strpos($b, '{!!') !== false
+        || strpos($b, '!!}') !== false || strpos($b, '); ?>') !== false;
+};
+ok(!$conDauChuaDich($r['body']), 'HTML khong con dau in bien chua dich (bo dung view nuot chu thich)');
 ok($trongChon($r['body'], "sales-invoices/post/$hd1", 'Ghi sổ hoá đơn này? (lưu trước nếu vừa sửa)'),
    'O chon: "Da ghi so" di /post/<id>, hoi dung cau cua nut Ghi so cu');
 ok($nutRoi($r['body'], "sales-invoices/post/$hd1") === 0, 'Khong con nut Ghi so roi');
@@ -252,24 +277,24 @@ $pt = $ins('acc_vouchers', ['voucher_no' => 'ZZTB-PT1', 'loai' => 'thu', 'vouche
 $r = $get("phieu-thu/edit/$pt");
 ok($r['code'] === 200, 'Mo phieu thu', (string) $r['code']);
 ok(strpos($r['body'], 'menu-ct') !== false, 'Co thanh menu (menu-ct)');
-ok($trongChon($r['body'], "phieu-thu/huy/$pt", 'Huỷ phiếu ZZTB-PT1? Phiếu vẫn còn trong danh sách nhưng không tính vào báo cáo nữa.'),
-   'O chon: "Da huy" di /huy/<id>, hoi dung cau cua nut Huy phieu cu');
-ok($nutRoi($r['body'], "phieu-thu/huy/$pt") === 0, 'Khong con nut Huy phieu roi');
+ok($nutRoi($r['body'], "phieu-thu/huy/$pt") === 1, 'Co NUT Huy phieu canh nut Luu (khach doi lai 16/12/2026)');
+ok(strpos($r['body'], 'Huỷ phiếu ZZTB-PT1? Phiếu vẫn còn trong danh sách nhưng không tính vào báo cáo nữa.') !== false,
+   'Nut Huy van hoi dung cau cu');
 ok($trongMenu($r['body'], "phieu-thu/in/$pt"), 'Menu In / Xuat file: In phieu');
 ok($nutRoi($r['body'], "phieu-thu/in/$pt") === 0, 'Khong con nut In phieu roi');
 ok(mb_strpos($chu($r['body']), 'Lưu phiếu') !== false, 'Phieu con hieu luc: van co nut Luu phieu');
 
 $pdo->prepare('UPDATE acc_vouchers SET status = 0 WHERE id = ?')->execute([$pt]);
 $r = $get("phieu-thu/edit/$pt");
-ok($trongChon($r['body'], "phieu-thu/huy/$pt"), 'Phieu da huy: o chon "Con hieu luc" di /huy/<id> (bo huy)');
-ok(preg_match('~<option[^>]*data-hoi[^>]*>\s*Còn hiệu lực~u', $r['body']) === 0, 'Bo huy khong hoi lai (nut Bo huy cu khong hoi)');
+ok($nutRoi($r['body'], "phieu-thu/huy/$pt") === 1, 'Phieu da huy: co NUT Bo huy');
+ok(mb_strpos($chu($r['body']), 'Bỏ huỷ') !== false, 'Nut ghi dung chu "Bo huy"');
 ok(mb_strpos($chu($r['body']), 'Lưu phiếu') === false, 'Phieu da huy: khong co nut Luu');
 
 $pc = $ins('acc_vouchers', ['voucher_no' => 'ZZTB-PC1', 'loai' => 'chi', 'voucher_date' => $hom, 'dt_loai' => 'khac',
                             'dt_ten' => 'ZZTB Nguoi nhan', 'amount' => 1000, 'status' => 1, 'garage_id' => $G1, 'create_at' => $bay]);
 $r = $get("phieu-chi/edit/$pc");
-ok($r['code'] === 200 && $trongChon($r['body'], "phieu-chi/huy/$pc", 'Huỷ phiếu ZZTB-PC1?') && $trongMenu($r['body'], "phieu-chi/in/$pc"),
-   'Phieu chi dung chung view: o chon huy + menu in dung duong phieu-chi');
+ok($r['code'] === 200 && $nutRoi($r['body'], "phieu-chi/huy/$pc") === 1 && $trongMenu($r['body'], "phieu-chi/in/$pc"),
+   'Phieu chi dung chung view: NUT huy + menu in dung duong phieu-chi');
 
 // ===========================================================================
 section('Tiep nhan xe');

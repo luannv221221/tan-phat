@@ -2344,9 +2344,14 @@ function nut_ghi_so($daGhi, $url, $hoi, $duoc = true, array $nhan = []){
     $kieu = $daGhi ? 'btn-outline-danger' : 'btn-success';
     $icon = $daGhi ? 'fa-rotate-left' : 'fa-check-circle';
 
-    return '<a href="' . e($url) . '" class="btn ' . $kieu . '"'
-         . ' onclick="' . e('return confirm(' . json_encode((string) $hoi,
-               JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ')') . '">'
+    /* Câu hỏi rỗng = KHÔNG hỏi lại. Dùng cho thao tác trả lại trạng thái cũ
+       (bỏ huỷ phiếu thu / chi) — bản cũ cũng không hỏi, và bắt bấm OK trước
+       một hộp thoại trống thì vô nghĩa. */
+    $onclick = ((string) $hoi === '') ? ''
+             : ' onclick="' . e('return confirm(' . json_encode((string) $hoi,
+                   JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP) . ')') . '"';
+
+    return '<a href="' . e($url) . '" class="btn ' . $kieu . '"' . $onclick . '>'
          . '<i class="fas ' . $icon . ' mr-1"></i> ' . e($chu) . '</a>';
 }
 

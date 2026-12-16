@@ -121,6 +121,15 @@ PHP MVC tự viết, không framework (`core/`, `app/controllers|models|views`,
 - View: `@if` / `@foreach` / `@endif` phải **đứng riêng một dòng** — viết chung dòng
   với chữ thì bộ dựng view in ra nguyên văn `@if (...)` (đã gặp 25/11). Cần điều kiện
   giữa dòng thì dùng `<?php if (...): ?>`.
+- **Chú thích trong view KHÔNG được chứa dấu in biến** (`{``{`, `}``}`, `{``!!`, `!!``}`).
+  `core/Template.php` quét văn bản thô bằng `preg_match_all` + `str_replace`, nó không
+  biết đâu là chú thích PHP: dấu trong chú thích cũng bị bắt, đuôi bị thay, đầu còn
+  nguyên, và view in ra nguyên chữ `{``{_WEB_URL...`. Màn vẫn trả 200, test chức năng
+  vẫn xanh — chỉ người dùng thấy rác. Mắc 3 lần ngày 16/12/2026. Muốn nhắc tới cú
+  pháp đó trong chú thích thì viết bằng lời ("dấu ngoặc nhọn kép"). Cùng lý do: đừng
+  đặt hai dấu in biến trong cùng một thẻ HTML viết tay — dựng chuỗi ở PHP rồi in một
+  lần, hoặc dùng helper. Chốt: ca "HTML khong con dau in bien chua dich" trong
+  `ThanhChonChungTuBanTest`.
 
 ## Máy chủ thật
 
